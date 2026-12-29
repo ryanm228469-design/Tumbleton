@@ -4752,7 +4752,7 @@ const AIR={x0:268,x1:592,z0:-142,z1:94,boxes:[]};
 const sewT=(x,z)=>{ const i=Math.floor(x-SEW.X0), j=Math.floor(z-SEW.Z0); return (i<0||j<0||i>=SEW.NG||j>=SEW.NG)?0:SEWG[j*SEW.NG+i]; };
 function groundHeight(x,z,yb){
   if(SEWG&&yb!==undefined&&yb<-4.2&&Math.abs(x)<HALF+12&&Math.abs(z)<HALF+12) return sewT(x,z)===2?SEW.y-.4:SEW.y;
-  let h=x>1500?xpFloor(x,z):(z<-LIM&&x>-290&&x<290)?northH(x,z,yb):Math.min(riverH(z),seaH(x,z)); if(SGF&&SGF.on&&x>SGF.x0&&x<SGF.x1&&z>SGF.z0&&z<SGF.z1){ const sg=sgGround(x,z); if(sg!==null) h=sg; } if(x>-458&&x<-238&&z>-765&&z<-383){ const hs=spurH(x,z); if(hs>h) h=hs; } const cell0=cellAt(x,z); if(cell0&&cell0.r.length) h=rampH(cell0.r,x,z,yb,h);
+  let h=x>1500?xpFloor(x,z):(z<-LIM&&x>-290&&x<290)?northH(x,z,yb):Math.min(riverH(z),seaH(x,z)); if(SGF&&SGF.on&&x>SGF.x0&&x<SGF.x1&&z>SGF.z0&&z<SGF.z1){ const sg=sgGround(x,z); if(sg!==null) h=sg; } if(x>-458&&x<-238&&z>-765&&z<-383){ const hs=spurH(x,z); if(hs>h) h=hs; } if(x>455&&x<665&&z>460&&z<670){ const ha=ahiH(x,z); if(ha>h) h=ha; } const cell0=cellAt(x,z); if(cell0&&cell0.r.length) h=rampH(cell0.r,x,z,yb,h);
   for(let i=0;i<ramps.length;i++){ const r=ramps[i]; if(r.y>.01&&(yb===undefined||yb<r.y-.6)) continue; const dx=x-r.x, dz=z-r.z; const lx=dx*r.c-dz*r.s, lz=dx*r.s+dz*r.c;
     if(lx>-r.L/2&&lx<r.L/2&&lz>-r.W/2&&lz<r.W/2){ const hh=r.y+r.H*(lx+r.L/2)/r.L; if(hh>h) h=hh; } }
   if(yb!==undefined&&true&&!cellAt(x,z)){ for(const b of outBoxes(x,z)) if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&yb>=b.h-0.6&&yb>=(b.y0||0)-.05&&b.h>h) h=b.h; }
@@ -6280,6 +6280,7 @@ function zombieMesh(cols,kind){ if(kind==='crawler') return crawlerMesh(cols); l
   else if(kind==='mutant'){ skin='#b0565a'; shirt='#5a2a2a'; pants='#2a1a1a'; eye='#ff2b2b'; }
   else if(kind==='spitter'){ skin='#8fb35a'; shirt='#4a5a2a'; pants='#2b3320'; eye='#d4ff3a'; }
   else if(kind==='riot'){ skin='#7d8c6a'; shirt='#1d2430'; pants='#151a22'; eye='#ff3b3b'; }
+  else if(X2_COL&&X2_COL[kind]){ skin=X2_COL[kind][0]; shirt=X2_COL[kind][1]; pants=X2_COL[kind][2]; hair=X2_COL[kind][3]; eye=X2_COL[kind][4]; }
   else if(kind==='glowcap'){ skin='#5d6b5a'; shirt='#2f3a33'; pants='#26302a'; hair='#3a4a3a'; eye='#9ff8ff'; }
   const m=makePersonMesh(skin,shirt,pants,hair,eye);
   if(kind==='bloater') addBelly(m,skin);
@@ -6291,6 +6292,7 @@ function zombieMesh(cols,kind){ if(kind==='crawler') return crawlerMesh(cols); l
   else if(kind==='mutant') mutantGear(m);
   else if(kind==='spitter') spitterGear(m);
   else if(kind==='riot') riotGear(m);
+  else if(X2K&&X2K[kind]) X2K[kind](m);
   else if(kind==='grabber'){ if(m.foreL){ for(const [u,f] of [[m.uaL,m.foreL],[m.uaR,m.foreR]]){ u.scale.y=1.45; f.position.y*=1.45; f.scale.y=1.45; } m.armK=1.45; } else { m.armL.scale.y=1.45; m.armR.scale.y=1.45; } }
   return m; }
 class Person{
@@ -6340,7 +6342,7 @@ function playerDown0(){
   knock(player,R(-2,2),5,R(-2,2),5);
   if(state.surv.on) endSurvival();
 }
-function hurt(p,d){ if(p.net){ mpNetHit(p,0,0,0,0,d); return; } if(p.npc){ mpNPHit(p,0,0,0,0,d); return; } if(p.isPlayer||p.dead) return; if(!p.zombie){ civHurt(p,d); return; } if(p.climber&&!SP.pm) d*=spVul(p.climber)?2:.6; if((p.boss||p.zeroAI||p.named||p.xpBoss||p.climber)&&(p.mode==='ragdoll'||p.mode==='getup')) d*=.35; p.hp-=d; if(p.hp<=0){ p.dead=true; p.deadT=0; deadFall(p); } }
+function hurt(p,d){ if(p.net){ mpNetHit(p,0,0,0,0,d); return; } if(p.npc){ mpNPHit(p,0,0,0,0,d); return; } if(p.isPlayer||p.dead) return; if(!p.zombie){ civHurt(p,d); return; } if(p.climber&&!SP.pm) d*=spVul(p.climber)?2:.6; if((p.boss||p.zeroAI||p.named||p.xpBoss||p.climber)&&(p.mode==='ragdoll'||p.mode==='getup')) d*=.35; if(p.kingArmour) d*=p.kingArmour; p.hp-=d; if(p.hp<=0){ p.dead=true; p.deadT=0; deadFall(p); } }
 function deadFall(p){ if(p.mode==='ragdoll'||p.mode==='drive'||p.mode==='lift'||!p.vel) return; p.heldBy=null; p.mode='ragdoll'; p.rd=null; p.vel.y=Math.max(p.vel.y||0,2.5); if(p.angVel) p.angVel.set(R(-3,3),R(-1,1),R(-3,3)); p.restT=0; p.ground=false; p.punchT=0; }
 // free the GPU memory of a body that's gone for good (otherwise long zombie waves slowly fill up memory)
 function disposeTree(o){ if(!o) return; o.traverse(m=>{ if(m.isMesh&&m.geometry&&!m.geometry.userData.keep) m.geometry.dispose(); }); }
@@ -7397,10 +7399,10 @@ function updatePerson(p,dt){
     p.armR.rotation.set(-Math.sin(t)*.8*fl,0,1.3+Math.sin(t*1.1)*.5*fl);
     p.legL.rotation.set(Math.sin(t*1.2)*.7*fl,0,-.3);
     p.legR.rotation.set(-Math.sin(t*1.2)*.7*fl,0,.3); }
-    if(p.isPlayer&&!p.dead&&!(state.downT>0||state.over)){ p.ragT=(p.ragT||0)+dt; if(p.ragT>(lvPerk('getup')?2.5:5)){ p.ragT=0; p.vel.set(0,0,0); const gh=groundHeight(p.pos.x,p.pos.z,p.pos.y); if(p.pos.y<gh+.3) p.pos.y=gh+.3; for(const z of people){ if(!z.zombie||z.dead||z.mode!=='walk') continue; const dx=z.pos.x-p.pos.x, dz=z.pos.z-p.pos.z, d=Math.hypot(dx,dz); if(d<2.8) knock(z,dx/(d||1)*7,3,dz/(d||1)*7,4,0); } p.immune=Math.max(p.immune||0,2); startGetup(p); return; } }
-    if(!p.dead&&!(p.isPlayer&&(state.downT>0||state.over))&&p.ground&&p.vel.lengthSq()<1){ p.restT+=dt; if(p.restT>(p.zombie?1.1:(p.isPlayer&&lvPerk('getup')?.6:1.4))) startGetup(p); } else p.restT=0;
+    if(p.isPlayer&&!p.dead&&!(state.downT>0||state.over)){ p.ragT=(p.ragT||0)+dt; if(p.ragT>(lvPerk('getup')||x2Comp()?2.5:5)){ p.ragT=0; p.vel.set(0,0,0); const gh=groundHeight(p.pos.x,p.pos.z,p.pos.y); if(p.pos.y<gh+.3) p.pos.y=gh+.3; for(const z of people){ if(!z.zombie||z.dead||z.mode!=='walk') continue; const dx=z.pos.x-p.pos.x, dz=z.pos.z-p.pos.z, d=Math.hypot(dx,dz); if(d<2.8) knock(z,dx/(d||1)*7,3,dz/(d||1)*7,4,0); } p.immune=Math.max(p.immune||0,2); startGetup(p); return; } }
+    if(!p.dead&&!(p.isPlayer&&(state.downT>0||state.over))&&p.ground&&p.vel.lengthSq()<1){ p.restT+=dt; if(p.restT>(p.zombie?1.1:(p.isPlayer&&(lvPerk('getup')||x2Comp())?.6:1.4))) startGetup(p); } else p.restT=0;
   } else if(p.mode==='getup'){
-    p.getT+=dt/(p.guQ&&p.shinL?1.05:.6)*(p.isPlayer&&lvPerk('getup')?2:1); const k=Math.min(1,p.getT), e=k*k*(3-2*k);
+    p.getT+=dt/(p.guQ&&p.shinL?1.05:.6)*(p.isPlayer&&(lvPerk('getup')||x2Comp())?2:1); const k=Math.min(1,p.getT), e=k*k*(3-2*k);
     p.g.quaternion.copy(p.qFrom).slerp(p.qTo,e);
     const gh=p.getFloor!==undefined?p.getFloor:groundHeight(p.pos.x,p.pos.z,p.pos.y-.15);
     if(p.guQ&&p.shinL){ // roll over, get the knees under you, push up with the hands, stand
@@ -7467,6 +7469,7 @@ function walkUpdate(p,dt){
   if(p.pos.y-HIP<WATER_Y-.2){ const wk=p.pos.y-HIP<-4.2?(sewT(p.pos.x,p.pos.z)===2?.7:1):.5; dvx*=wk; dvz*=wk; }
   const acc=Math.min(1,dt*(p.ground?12:2.5));
   if(p.isPlayer&&p.chute){ const k=Math.min(1,dt*1.6); p.vel.x+=(dvx*1.35-p.vel.x)*k; p.vel.z+=(dvz*1.35-p.vel.z)*k; p.vel.y+=(-3.4-p.vel.y)*Math.min(1,dt*(p.vel.y<-3.4?3:1.5)); }
+  else if(p.isPlayer&&X2.dive) x2DiveVel(p,dvx,dvz,dt);
   else { p.vel.x+=(dvx-p.vel.x)*acc; p.vel.z+=(dvz-p.vel.z)*acc; p.vel.y-=G*dt; }
   const ox=p.pos.x, oz=p.pos.z, foot=p.pos.y-HIP; p.lx=ox; p.lz=oz;
   p.pos.addScaledVector(p.vel,dt);
@@ -7702,7 +7705,7 @@ function doPunchHit(p){
   for(const o of dyn){ if(o===p||(o.climber&&!o.g.visible)) continue; const dx=o.pos.x-px, dz=o.pos.z-pz; if(Math.hypot(dx,dz)>hr+o.r||Math.abs(o.pos.y-p.pos.y)>1.7) continue; hitAny=true;
     if(o.isPerson){ provoke(o); if(o.mode==='ragdoll'){ o.vel.x+=fx*W.kh*.8; o.vel.y=Math.max(o.vel.y,W.kv*.7); o.vel.z+=fz*W.kh*.8; hurt(o,W.dmg); } else knock(o,fx*W.kh+o.vel.x,W.kv,fz*W.kh+o.vel.z,10,W.dmg); hitByPlayer(o,'hit'); }
     else { wake(o); const k=(W.kh+1)/Math.sqrt(o.mass); o.vel.x+=fx*k; o.vel.z+=fz*k; o.vel.y=Math.max(o.vel.y,W.kv*.85); o.angVel.set(R(-8,8),R(-4,4),R(-8,8)); light(o); } }
-  try{ if(pqMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(cqMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(bullMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(spArMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(sgMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(MP.on&&pvMelee(W,px,pz,hr,fx,fz,p)) hitAny=true; }catch(e){}
+  try{ if(pqMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(cqMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(bullMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(spArMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(sgMelee(W,px,pz,hr)) hitAny=true; }catch(e){} try{ if(x2Melee(W,px,pz,hr,p)) hitAny=true; }catch(e){} try{ if(MP.on&&pvMelee(W,px,pz,hr,fx,fz,p)) hitAny=true; }catch(e){}
   for(const c of cars){ for(const s of c.offs){ const cx=c.pos.x+Math.sin(c.yaw)*c.off*s, cz=c.pos.z+Math.cos(c.yaw)*c.off*s;
     if(Math.hypot(cx-px,cz-pz)<c.cr+.6){ c.vel.x+=fx*2.5*W.kh/15; c.vel.z+=fz*2.5*W.kh/15; c.spin+=R(-.4,.4); hitAny=true; if(c.mode==='traffic') c.wait=0; break; } } }
   if(hitAny&&upgOn(W.id,'shock')){ for(let k=0;k<3;k++) puff(px+R(-.4,.4),p.pos.y+R(.2,1),pz+R(-.4,.4),0x7fd6ff,.25,false); Snd.tink&&Snd.tink(px,pz); }
@@ -8489,7 +8492,7 @@ const ACHL=[
   ['yard','Fortress Home','Give one house a sentry gun, electric fence, trampoline and rooftop helipad',3000,()=>Object.values(GAR.h).some(h=>h&&h.own&&h.sentryN>0&&h.fence&&h.tramp&&h.heli)],
   ['garage','Car Collector','Keep 6 vehicles in your garages',1500,()=>GAR.cars.length>=6],
   ['snap1','Say Cheese','Take a photo with your phone (comma key)',200,()=>!!(LITTLE&&LITTLE.snaps)],['drink','Cold One','Buy a drink from a vending machine',100,()=>!!(LITTLE&&LITTLE.drinks)],['fuel1','Fill \'Er Up','Fill up a car at the petrol pump',150,()=>!!(LITTLE&&LITTLE.fills)],
-  ['base','Home Base','Claim the old woolshed as your crew base',800,()=>CB.own],['base8','Full House','Have 8 survivors living at your crew base',1500,()=>CB.res>=8],['xp_cave','Into the Dark','Find Te Ana Tūrama, the Glowworm Caves',300,()=>!!XP.found.cave],['xp_grotto','Look Up','Ride the boat through the Glowworm Grotto',300,()=>!!XP.found.grotto],['xp_queen','Crown Taker','Defeat the Pale Queen',1500,()=>!!XP.boss.cave],['xp_qz','Restricted Area','Get inside the Quarantine Zone',300,()=>!!XP.found.qz],['xp_b5','Level Five','Reach the bottom of Bunker Kōwhai',800,()=>!!XP.found.b5],['xp_zero','Patient Zero','Defeat Subject Zero',2000,()=>!!XP.boss.lab],
+  ['base','Home Base','Claim the old woolshed as your crew base',800,()=>CB.own],['base8','Full House','Have 8 survivors living at your crew base',1500,()=>CB.res>=8],['xp_ahi','Fire Island','Set foot on Mount Ahi, the volcano island',300,()=>!!XP.found.ahi],['xp_magma','Cooled Off','Beat the Magma Brute in Mount Ahi\'s crater',2000,()=>!!XP.boss.magma],['xp_wreck','Shipwrecked','Board the Kahurangi on the reef',300,()=>!!XP.found.wreck],['xp_levi','Bigger Boat','Beat the Leviathan in the Deep',2000,()=>!!XP.boss.levi],['xp_lost','Lost and Found','Find the Lost City of Tāwhiri',300,()=>!!XP.found.lostcity],['xp_root','Uprooted','Beat the Root King under the temple',2000,()=>!!XP.boss.rootking],['xp_cave','Into the Dark','Find Te Ana Tūrama, the Glowworm Caves',300,()=>!!XP.found.cave],['xp_grotto','Look Up','Ride the boat through the Glowworm Grotto',300,()=>!!XP.found.grotto],['xp_queen','Crown Taker','Defeat the Pale Queen',1500,()=>!!XP.boss.cave],['xp_qz','Restricted Area','Get inside the Quarantine Zone',300,()=>!!XP.found.qz],['xp_b5','Level Five','Reach the bottom of Bunker Kōwhai',800,()=>!!XP.found.b5],['xp_zero','Patient Zero','Defeat Subject Zero',2000,()=>!!XP.boss.lab],
   ['named1','Legend Slayer','Beat one of the named boss zombies',800,()=>BOSS.got.length>=1],['named3','Boss Hunter','Beat all three named boss zombies',3000,()=>BOSS.got.length>=3],['seasons','Four Seasons','See a whole year go by in Tumbleton',800,()=>SEAS.day>=12],['host','Open House','Invite your companions over to your house',300,()=>achSt('host')>=1],['veg10','Green Thumb','Harvest 10 crops',500,()=>achSt('veg')>=10],['horse','Saddle Up','Buy a horse at Hillcrest Horses',300,()=>achSt('horse')>=1],['zoo','Zoo Keeper','Have a dog, a cat, a pet kiwi and a horse',1000,()=>!!(DOG.d&&PETS.own.cat&&PETS.own.kiwi&&PETS.own.horse)],['league','Podium Top Step','Win a racing league race',500,()=>achSt('league')>=1],['champ','League Champion','Win a racing league season',3000,()=>achSt('champ')>=1],['pizza','Hot Delivery','Finish a round of pizza deliveries',300,()=>achSt('pizza')>=1],['taxi10','Cabbie','Complete 10 taxi fares',600,()=>achSt('taxi')>=10],['hunt5','Bounty Hunter','Finish 5 hunting contracts',800,()=>achSt('hunt')>=5],['cannon','Human Cannonball','Land a bullseye with the stunt park cannon',400,()=>achSt('cannon')>=1],['stars5','Most Wanted','Reach a 5 star wanted level',500,()=>!!(state.wanted&&state.wanted.stars>=5)],['fish10','Gone Fishing','Catch 10 things off the pier',400,()=>achSt('fish')>=10],['hoops','Nothing but Net','Make all 5 shots at the basketball court',300,()=>achSt('hoops')>=1],['surf','Hang Ten','Win cash surfing at Tumbleton Beach',300,()=>achSt('surf')>=1],['arcade','Arcade Legend','Score 500 at Kiwi Dash',500,()=>achSt('arcade')>=1],
   ['kiwi10','Kiwi Spotter','Find 10 hidden kiwis',500,()=>KIWI.got.length>=10],['kiwi50','Kiwi Whisperer','Find all 50 hidden kiwis',5000,()=>KIWI.got.length>=KIWI.N&&KIWI.N>0],['dressup','Dressed to Kill','Wear a hat, a mask and a new top at the same time',300,()=>!!(OUTFIT.hat&&OUTFIT.mask&&OUTFIT.top!=='top_orange')],
   ['bull','Matador','Survive the Bull in the fog',1000,()=>achSt('bull')>=1],
@@ -10598,7 +10601,7 @@ function mapPlaces(){ const L=[], P=(ic,n,f)=>{ try{ const [x,z]=f(); if(isFinit
   P('🍕','Pizza',()=>[PIZ.T.x,PIZ.T.z]); P('🪖','Camp Kahu',()=>[BASES.camp.gate.x,BASES.camp.gate.z]); P('🏰','Fort Kererū',()=>[NORTH.fort.x,NORTH.fort.z]); P('🏁','Raceway',()=>[EAST.ring.x,EAST.ring.z]); P('🛹','Stunt park',()=>[430,200]); P('🎡','Kiwi Land',()=>[EAST.park.x0+30,203]);
   P('⛰','Lookout',()=>[NORTH.look.x,NORTH.look.z]); P('🚡','Gondola',()=>[NORTH.cable.a.x,NORTH.cable.a.z]); P('💧','Dam',()=>[NORTH.dam.x,NORTH.dam.z]); P('⛏','Quarry',()=>[NORTH.quarry.x,NORTH.quarry.z]); P('🏖','Beach',()=>[SOUTH.beach.x,SOUTH.beach.z]); P('⚓','Port',()=>[SOUTH.harbour.x,SOUTH.harbour.z]);
   P('⛴','Ferry',()=>[SOUTH.ferry.x,SOUTH.ferry.z]); P('🏝','Mōtu Island',()=>[SOUTH.isle.x,SOUTH.isle.z]); P('🗜','Car crusher',()=>[SOUTH.crusher.x,SOUTH.crusher.z]); P('🏘','Rangiwai',()=>[COUNTRY.town.x,COUNTRY.town.z]); P('⛽','Petrol',()=>[-455,COUNTRY.town.z+20]); P('🐑','Hillcrest Farm',()=>[COUNTRY.farmA.x,COUNTRY.farmA.z]);
-  P('🏚','Crew base',()=>[CB.x,CB.z]); if(XP.found.cave) P('💧','Glowworm Caves',()=>[CAVE.surf.x,CAVE.surf.z]); P('⛰','Maunga Tūrama',()=>[CAVE.surf.x,CAVE.surf.z-50]); P('☣','Quarantine Zone',()=>[(QZ.x0+QZ.x1)/2,QZ.gz]); P('🚪','Bunker Kōwhai',()=>[QZ.door.x,QZ.door.z]); P('💥','Cannon',()=>[CANNON.x,CANNON.z]); P('⚔','Robot crash site · the Shogun',()=>[SGF.x,SGF.z]); for(const S of SALE) if(GAR.h[S.i]&&GAR.h[S.i].own) P('🏠','Your home',()=>[S.portal.x,S.portal.z]); for(const T of TOWN.list) P(ZONES.freed.includes(T.id)?'🛒':'🧟',(TOWN.name[T.id]||'Town').replace(/^the /,''),()=>[T.x,T.z]);
+  P('🏚','Crew base',()=>[CB.x,CB.z]); if(XP.found.cave) P('💧','Glowworm Caves',()=>[CAVE.surf.x,CAVE.surf.z]); P('⛰','Maunga Tūrama',()=>[CAVE.surf.x,CAVE.surf.z-50]); P('☣','Quarantine Zone',()=>[(QZ.x0+QZ.x1)/2,QZ.gz]); P('🚪','Bunker Kōwhai',()=>[QZ.door.x,QZ.door.z]); P('💥','Cannon',()=>[CANNON.x,CANNON.z]); P('⚔','Robot crash site · the Shogun',()=>[SGF.x,SGF.z]); P('🌋','Mount Ahi',()=>[AHI.x,AHI.z]); P('🚢','The Kahurangi wreck',()=>[(KAH.x0+KAH.x1)/2,(KAH.z0+KAH.z1)/2]); P('🗿','Lost City of Tāwhiri',()=>[LCT.cx,LCT.z1-20]); for(const S of SALE) if(GAR.h[S.i]&&GAR.h[S.i].own) P('🏠','Your home',()=>[S.portal.x,S.portal.z]); for(const T of TOWN.list) P(ZONES.freed.includes(T.id)?'🛒':'🧟',(TOWN.name[T.id]||'Town').replace(/^the /,''),()=>[T.x,T.z]);
   return L; }
 function mapToggle(){ if(MAP.on){ mapClose(); return; } if(!state.started||state.over||!cfEl.hidden||PHOTO.on) return; if(PHONE.on) phoneToggle(); MAP.on=true; MAP.prevPause=state.paused; state.paused=true; for(const k in keys) keys[k]=false; try{ document.exitPointerLock&&document.exitPointerLock(); }catch(e){}
   if(!MAP.el){ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:80;background:#0d1117;display:none;touch-action:none'; const cv=document.createElement('canvas'); cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;cursor:grab'; d.appendChild(cv);
@@ -10901,7 +10904,7 @@ function caveTick(dt){ const D=CAVE; caveStalTick(D,dt); if(D.glL){ const inC=XP
   // pale ones wake up as you come near
   for(const f of D.feats){ if(f.c!=='Z') continue; const k=f.i+','+f.j; if(D.spawned[k]&&perfT-D.spawned[k]<300) continue; if(Math.hypot(px-f.x,pz-f.z)<22){ D.spawned[k]=perfT; for(let n=0;n<2+Math.floor(Math.random()*2);n++) xpZombie(f.x+R(-1.5,1.5),f.z+R(-1.5,1.5),Math.random()<.45?'glowcap':'lurker'); if(Math.random()<.5) Snd.groan(f.x,f.z); } }
   if(XP.bar&&XP.bar.style.display!=='none'&&!xpAnyBoss()) xpBossBar(''); }
-function xpAnyBoss(){ if(SGF.bar) return true; if(PQ.on&&PQ.mode!=='dead'&&PQ.mode!=='sleep') return true; if(typeof CQ!=='undefined'&&CQ.on) return true; if(typeof SP!=='undefined'&&SP.barZ) return true; for(const D of XP.list) if(D.queen&&people.includes(D.queen)&&!D.queen.dead) return true; return false; }
+function xpAnyBoss(){ if(SGF.bar) return true; try{ if(x2AnyBoss()) return true; }catch(e){} if(PQ.on&&PQ.mode!=='dead'&&PQ.mode!=='sleep') return true; if(typeof CQ!=='undefined'&&CQ.on) return true; if(typeof SP!=='undefined'&&SP.barZ) return true; for(const D of XP.list) if(D.queen&&people.includes(D.queen)&&!D.queen.dead) return true; return false; }
 function glowcapGear(m){ const P=[], rnd=Math.random; for(let k=0;k<6;k++){ const a=rnd()*TAU, r=.12+rnd()*.12, h=.06+rnd()*.12, y=1.42+rnd()*.12; P.push({g:new THREE.CylinderGeometry(.025,.03,h,5).translate(Math.cos(a)*r,y+h/2,Math.sin(a)*r),c:'#d9e8e0'}); const cap=new THREE.SphereGeometry(.05+rnd()*.06,7,4,0,TAU,0,PI/2); cap.translate(Math.cos(a)*r,y+h,Math.sin(a)*r); P.push({g:cap,c:'#7ff6c8'}); }
   for(let k=0;k<5;k++){ const sx=k%2?1:-1, cap=new THREE.SphereGeometry(.05+rnd()*.05,7,4,0,TAU,0,PI/2); cap.translate(sx*(.2+rnd()*.06),1.08+rnd()*.1,(rnd()-.5)*.2); P.push({g:cap,c:'#9ff8ff'}); }
   for(let k=0;k<14;k++){ P.push({g:new THREE.SphereGeometry(.018,4,3).translate((rnd()-.5)*.42,.6+rnd()*.8,(rnd()-.5)*.3),c:'#9ff8ff'}); }
@@ -10915,9 +10918,9 @@ function caveStalTick(D,dt){ if(!D.stals) return; const R2=XP.ride;
     if(st.fall>=0){ st.fall+=dt; if(st.fall<.45){ st.m.rotation.z=Math.sin(st.fall*60)*.04; continue; } st.vy-=22*dt; st.m.position.y+=st.vy*dt;
       if(st.m.position.y<D.waterY+1.6){ const hit=Math.hypot(player.pos.x-st.x,player.pos.z-st.z)<1.9&&Math.abs(player.pos.y-st.m.position.y)<3; st.m.visible=false; st.fall=-1; st.gone=perfT+90; puff(st.x,D.waterY+.5,st.z,0x8a8578,.8,false); Snd.bonk(st.x,st.z,8); try{ pqStalLand(st.x,st.z,true); }catch(e){} if(hit){ damagePlayer(25); state.shake=Math.max(state.shake,.5); flash('A stalactite smashes down on you! -25 health'); } else flash('It crashes into the water right next to you'); } } } }
 // player speed: glowcap spores slow you; the Architect's Key speeds you up
-function xpSpeedMul(){ let k=1; if(XP.slowT>perfT) k*=.55; if(XP.eq&&XP.eq.akey) k*=1.15; return k; }
+function xpSpeedMul(){ let k=x2SpeedMul(); if(XP.slowT>perfT) k*=.55; if(XP.eq&&XP.eq.akey) k*=1.15; return k; }
 // zombie hits on you
-function xpPlayerHit(z){ if(XP.eq&&XP.eq.shield&&player.crouch){ Snd.tink(player.pos.x,player.pos.z); state.shake=Math.max(state.shake,.06); z.vel&&(z.vel.x+=(z.pos.x-player.pos.x)*1.5,z.vel.z+=(z.pos.z-player.pos.z)*1.5); return true; }
+function xpPlayerHit(z){ try{ if(x2PlayerHit(z)) return true; }catch(e){} if(XP.eq&&XP.eq.shield&&player.crouch){ Snd.tink(player.pos.x,player.pos.z); state.shake=Math.max(state.shake,.06); z.vel&&(z.vel.x+=(z.pos.x-player.pos.x)*1.5,z.vel.z+=(z.pos.z-player.pos.z)*1.5); return true; }
   if(z.charging){ z.charging=false; if(z.rt){ z.rt.run=0; z.zspeed=z.rt.base; z.rt.chCD=8; } const dx=player.pos.x-z.pos.x, dz=player.pos.z-z.pos.z, d=Math.hypot(dx,dz)||1; knock(player,dx/d*20,9,dz/d*20,6); damagePlayer(22); state.shake=Math.max(state.shake,.5); flash('The riot zombie charges you down!'); return true; }
   if(z.zkind==='glowcap'){ if(!(XP.slowT>perfT)) flash('Glowcap spores! You\'re slowed down'); XP.slowT=perfT+4; }
   XP.hits=(XP.hits||[]).filter(h=>perfT-h.t<4&&h.z!==z&&people.includes(h.z)&&!h.z.dead); XP.hits.push({z,t:perfT}); if(XP.eq&&XP.eq.crown&&XP.hits.length>=3&&!(XP.crownCD>perfT)) crownShriek(); return false; }
@@ -12707,7 +12710,7 @@ function humPick(p,A){ const sp=A.sp, now=perfT, mv=sp>.35; A.tw=0; A.up=null; i
   if(p.isPlayer){ if(XP.climb&&player.mode==='lift'&&!activeCar) return {n:'U_Swim_Fwd_Loop',ts:(K('KeyW')||K('KeyS')||K('ArrowUp')||K('ArrowDown'))?1.15:0,climb:1,fade:.15};
     if(SP.hang&&player.mode==='lift'&&!activeCar) return {n:'U_Swim_Fwd_Loop',ts:SP.hang.up>=0?1.6:.15,climb:1,fade:.12};
     if(activeCar||player.mode!=='walk'||(typeof HIDE!=='undefined'&&HIDE.on)||state.downT>0) return null;
-    if(p.pos.y-HIP<WATER_Y-.2) return mv?{n:'U_Swim_Fwd_Loop',ts:clamp(sp/2.5,.6,1.5)}:{n:'U_Swim_Idle_Loop'};
+    if(X2.dive||p.pos.y-HIP<WATER_Y-.2) return mv?{n:'U_Swim_Fwd_Loop',ts:clamp(sp/2.5,.6,1.5)}:{n:'U_Swim_Idle_Loop'};
     const air=!player.ground; if(air){ if(!A.airAt) A.airAt=now; A.landAt=0; } else if(A.airAt){ if(now-A.airAt>.35) A.landAt=now; A.airAt=0; }
     if(air&&now-A.airAt>.12) return p.vel.y>2&&now-A.airAt<.5?{n:'U_Jump_Start',once:1,ts:1.4,key:'j'+A.airAt,fade:.08}:{n:'U_Jump_Loop',fade:.15};
     if(A.landAt&&now-A.landAt<.45) return {n:'U_Jump_Land',once:1,ts:1.6,key:'l'+A.landAt,fade:.06};
@@ -13327,8 +13330,580 @@ function leanTick(dt){ const on=leanOnFoot(); if(!on){ LEAN.q=LEAN.q&&!!(player&
   for(let k=0;k<3;k++){ _lnW.copy(camera.position).addScaledVector(_lnV,d); if(!solidAt(_lnW.x,_lnW.y,_lnW.z)) break; d*=.5; }
   camera.position.addScaledVector(_lnV,d); camera.position.y-=Math.abs(v)*.06; camera.rotateZ(-v*.1); }
 
-function xpSetup(){ try{ xpTorch(); flMake(); }catch(e){} EBR.push([-790,-LIM,-770,-LIM],[LIM,790,-770,-276],[LIM,790,LIM,770],[-790,-LIM,LIM,770]); try{ caveBuild(); }catch(e){ console.warn('cave',e); } try{ qzBuild(); }catch(e){ console.warn('qz',e); } try{ bunkBuild(); }catch(e){ console.warn('bunker',e); } }
-function xpTick(dt){ if(XP.ride&&player.mode!=='lift') XP.ride=null; if(XP.shieldM&&player.crouch&&player.mode==='walk'&&!activeCar) player.armL.rotation.set(-1.3,0,.6); xpHelpTick(dt); if(!XP.gv){ XP.gv=true; xpGearVis(); } xpRideTick(dt); try{ xpClimbTick(dt); }catch(e){ console.warn(e); } try{ pqTick(dt); }catch(e){ console.warn('queen',e); } try{ caveTick(dt); }catch(e){} try{ qzTick(dt); bunkTick(dt); qzZombieTick(dt); }catch(e){ console.warn(e); }
+/*X2-BEGIN*/
+/* ======================= EXPEDITIONS 4 TO 6: MOUNT AHI, THE WRECK AND THE DEEP, THE LOST CITY OF TĀWHIRI =======================
+   Shared bits first: hit targets for things that aren't people (sharks, root knots), fire patches, red warning circles,
+   lobbed blobs and shock waves you jump over. */
+var X2={tg:[],fires:[],warns:[],lobs:[],waves:[],dive:false,o2:1,rootT:0,burnT:0,burnCD:0,sunC:0,sunCD:0,hud:null};
+ZK.burner={hp:4,sp:[2.1,2.7],dmg:12,reward:40,r:.44,mass:1.8}; ZK.drowned={hp:4,sp:[.9,1.2],dmg:12,reward:40,r:.44,mass:1.8};
+ZK.rooter={hp:5,sp:[1.7,2.2],dmg:10,reward:45,r:.46,mass:2.2}; ZK.guardian={hp:30,sp:[.85,1.05],dmg:30,reward:150,r:.8,mass:12};
+const X2_LAVA=new THREE.MeshBasicMaterial({color:0xff5a14}), X2_LAVA2=new THREE.MeshBasicMaterial({color:0xffb43a}), X2_SAP=new THREE.MeshBasicMaterial({color:0x9dff5a}), X2_GOLD=lam('#e8b923',{metalness:.7,roughness:.3,emissive:new THREE.Color('#6b4a00'),emissiveIntensity:.25});
+X2_LAVA.toneMapped=false; X2_LAVA2.toneMapped=false; X2_SAP.toneMapped=false;
+const x2V=new V3();
+function x2Mesh(P,mat,g){ const m=new THREE.Mesh(mergeGeos(P,true),mat||VC); m.castShadow=true; m.receiveShadow=true; (g||scene).add(m); return m; }
+function x2Solid(x0,x1,z0,z1,y0,h){ const b={x0,x1,z0,z1,y0,h}; AIR.boxes.push(b); if(x0<1500) XP_CAMB.push(b); OUTG.n=-1; return b; }
+// a map from rectangles, ellipses and corridors (for the tile-map dungeons)
+function x2Rows(W,H,ops){ const g=[...Array(H)].map(()=>Array(W).fill('#')), put=(i,j,c)=>{ if(i>0&&j>0&&i<W-1&&j<H-1) g[j][i]=c; };
+  for(const o of ops){ const c=o[o.length-1];
+    if(o[0]==='r'){ for(let j=o[2];j<=o[4];j++) for(let i=o[1];i<=o[3];i++) put(i,j,c); }
+    else if(o[0]==='e'){ for(let j=o[2]-o[4];j<=o[2]+o[4];j++) for(let i=o[1]-o[3];i<=o[1]+o[3];i++) if(((i-o[1])/(o[3]+.5))**2+((j-o[2])/(o[4]+.5))**2<=1) put(i,j,c); }
+    else if(o[0]==='c'){ const [,i0,j0,i1,j1,w]=o, n=Math.max(1,Math.abs(i1-i0),Math.abs(j1-j0))*2; for(let k=0;k<=n;k++){ const i=Math.round(i0+(i1-i0)*k/n), j=Math.round(j0+(j1-j0)*k/n); for(let a=-(w>>1);a<=((w-1)>>1);a++) for(let b=-(w>>1);b<=((w-1)>>1);b++) put(i+a,j+b,c); } } }
+  return g.map(r=>r.join('')); }
+function x2Feat(D,i,j,label,use,r){ const p=xpTileW(D,i,j), f={c:'*',i,j,x:p.x,z:p.z,label:typeof label==='function'?label:()=>label,use}; D.feats.push(f); return f; }
+function x2At(D,i,j){ return xpTileW(D,i,j); }
+// hurting the player a little at a time (fire, lava, no air)
+function x2Burn(dps,dt,msg){ if(state.over||state.downT>0||player.immune>0) return; state.hp=Math.max(0,state.hp-dps*dt); state.lastHurt=perfT; state.hurtFx=Math.min(1,state.hurtFx+dt*1.5); if(perfT>X2.burnCD){ X2.burnCD=perfT+.8; Snd.oof(); if(msg) flash(msg); } if(state.hp<=0) playerDown(); }
+// targets that aren't people: {at()->{x,y,z}, r, on, hit(damage,kind)}
+function x2Tg(o){ X2.tg.push(o); return o; }
+function x2TgOff(o){ const i=X2.tg.indexOf(o); if(i>=0) X2.tg.splice(i,1); }
+function x2C(t){ return t.at?t.at():t; }
+function x2ProjHit(q){ if(!X2.tg.length) return false; const p=q.pos; for(const t of X2.tg){ if(t.on===false) continue; const c=x2C(t); if((p.x-c.x)**2+(p.y-c.y)**2+(p.z-c.z)**2<t.r*t.r){ t.hit(q.type==='shell'?8:q.type==='bullet'?1.5*(q.dm||1):(q.dm||1),q.type); puff(p.x,p.y,p.z,t.col||0xffffff,.3,false); return true; } } return false; }
+function x2Melee(W,px,pz,hr,p){ let any=false; for(const t of X2.tg){ if(t.on===false) continue; const c=x2C(t); if(Math.hypot(c.x-px,c.z-pz)<hr+t.r&&Math.abs(c.y-p.pos.y)<t.r+1.6){ t.hit(W.dmg*1.5,'melee'); any=true; } } return any; }
+function x2Blast(x,y,z,S){ for(const t of X2.tg.slice()){ if(t.on===false) continue; const c=x2C(t), d=Math.hypot(c.x-x,c.y-y,c.z-z), R2=4.5*(S||1)+t.r; if(d<R2) t.hit(10*(S||1)*(1-d/R2)+2,'blast'); } }
+// fire on the ground: burns you while you stand in it
+function x2Fire(x,y,z,r,life){ if(X2.fires.length>40) X2.fireDrop(); const g=new THREE.Group(), disc=new THREE.Mesh(new THREE.CircleGeometry(r,12).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0xff4a0a,transparent:true,opacity:.45,depthWrite:false})); disc.position.y=.07; g.add(disc);
+  const fl=[]; X2.flG=X2.flG||new THREE.ConeGeometry(.22,.8,5).translate(0,.4,0); for(let k=0;k<3;k++){ const m=new THREE.Mesh(X2.flG,k?X2_LAVA2:X2_LAVA); m.position.set(R(-r,r)*.55,0,R(-r,r)*.55); g.add(m); fl.push(m); }
+  g.position.set(x,y,z); scene.add(g); X2.fires.push({g,x,y,z,r,t:life,T:life,fl}); }
+X2.fireDrop=()=>{ const f=X2.fires.shift(); if(f){ scene.remove(f.g); f.g.children[0].geometry.dispose(); f.g.children[0].material.dispose(); } };
+function x2FiresTick(dt){ const P=player.pos, foot=P.y-HIP;
+  for(let i=X2.fires.length-1;i>=0;i--){ const f=X2.fires[i]; f.t-=dt; const k=Math.min(1,f.t/1.2); for(const m of f.fl){ const s=k*(.7+Math.random()*.6); m.scale.set(s,s*(.8+Math.random()*.6),s); } f.g.children[0].material.opacity=.45*k;
+    if(f.t<=0){ scene.remove(f.g); f.g.children[0].geometry.dispose(); f.g.children[0].material.dispose(); X2.fires.splice(i,1); continue; }
+    if(!activeCar&&Math.hypot(P.x-f.x,P.z-f.z)<f.r&&Math.abs(foot-f.y)<1) x2Burn(10,dt,'You\'re standing in fire!'); }
+  if(X2.burnT>perfT){ x2Burn(5,dt,null); if(Math.random()<dt*8) puff(P.x+R(-.3,.3),P.y+R(-.4,.6),P.z+R(-.3,.3),0xff7a1a,.25,false); } }
+// a red circle that fills up, then something lands there
+function x2Warn(x,y,z,r,T,cb,col){ const c=col||0xff3b3b, ring=new THREE.Mesh(new THREE.RingGeometry(r*.84,r,28).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false})), fill=new THREE.Mesh(new THREE.CircleGeometry(r,24).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.1,depthWrite:false}));
+  ring.position.set(x,y+.09,z); fill.position.set(x,y+.08,z); scene.add(ring,fill); X2.warns.push({ring,fill,t:0,T,cb,x,y,z,r}); }
+function x2WarnsTick(dt){ for(let i=X2.warns.length-1;i>=0;i--){ const w=X2.warns[i]; w.t+=dt; const k=Math.min(1,w.t/w.T); w.fill.material.opacity=.1+.3*k; w.fill.scale.setScalar(.2+.8*k);
+    if(w.t>=w.T){ for(const m of [w.ring,w.fill]){ scene.remove(m); m.geometry.dispose(); m.material.dispose(); } X2.warns.splice(i,1); try{ w.cb&&w.cb(w); }catch(e){ console.warn(e); } } } }
+// a glowing blob thrown on an arc
+function x2Lob(sx,sy,sz,tx,ty,tz,T,mat,size,cb){ const m=new THREE.Mesh(X2.lobG||(X2.lobG=new THREE.IcosahedronGeometry(.5,0)),mat||X2_LAVA); m.scale.setScalar(size||1); m.position.set(sx,sy,sz); scene.add(m); X2.lobs.push({m,sx,sy,sz,tx,ty,tz,T,t:0,cb,h:Math.max(4,Math.hypot(tx-sx,tz-sz)*.45)}); }
+function x2LobsTick(dt){ for(let i=X2.lobs.length-1;i>=0;i--){ const L=X2.lobs[i]; L.t+=dt; const k=Math.min(1,L.t/L.T); L.m.position.set(L.sx+(L.tx-L.sx)*k,L.sy+(L.ty-L.sy)*k+Math.sin(k*PI)*L.h,L.sz+(L.tz-L.sz)*k); L.m.rotation.x+=dt*6;
+    if(Math.random()<dt*20) puff(L.m.position.x,L.m.position.y,L.m.position.z,0x5a4a44,.35,false); if(k>=1){ scene.remove(L.m); X2.lobs.splice(i,1); try{ L.cb&&L.cb(L); }catch(e){ console.warn(e); } } } }
+// splash damage where something lands
+function x2Splash(x,y,z,r,dmg,msg,fire){ puff(x,y+.4,z,0xff7a1a,1.2,true); Snd.boom&&Snd.boom(x,z); const P=player.pos, d=Math.hypot(P.x-x,P.z-z);
+  if(!activeCar&&d<r&&Math.abs(P.y-HIP-y)<2.5){ damagePlayer(dmg); knock(player,(P.x-x)/(d||1)*8,6,(P.z-z)/(d||1)*8,4); state.shake=Math.max(state.shake,.3); if(msg) flash(msg); } else if(d<r*3) state.shake=Math.max(state.shake,.12);
+  if(fire) x2Fire(x,y,z,1.6,5); }
+// a shock wave that rolls out along the ground: jump over it
+function x2Wave(x,y,z,spd,maxR,dmg,col,msg){ const g=new THREE.Group(), ring=new THREE.Mesh(new THREE.TorusGeometry(1,.18,6,48).rotateX(PI/2),new THREE.MeshBasicMaterial({color:col||0xff6a1a,transparent:true,opacity:.95})), band=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.7,48,1,true).translate(0,.35,0),new THREE.MeshBasicMaterial({color:col||0xff6a1a,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));
+  g.add(ring,band); g.position.set(x,y+.1,z); scene.add(g); X2.waves.push({g,x,y,z,spd,maxR,dmg,r:.5,hit:false,msg}); }
+function x2WavesTick(dt){ const P=player.pos; for(let i=X2.waves.length-1;i>=0;i--){ const w=X2.waves[i]; w.r+=w.spd*dt; w.g.scale.set(w.r,1,w.r); for(const m of w.g.children) m.material.opacity=Math.max(0,(m===w.g.children[0]?.95:.35)*(1-w.r/w.maxR));
+    if(!w.hit&&!activeCar){ const d=Math.hypot(P.x-w.x,P.z-w.z), foot=P.y-HIP; if(Math.abs(d-w.r)<.9&&foot-w.y<.7&&foot-w.y>-1.5){ w.hit=true; damagePlayer(w.dmg); knock(player,(P.x-w.x)/(d||1)*7,8,(P.z-w.z)/(d||1)*7,6); state.shake=Math.max(state.shake,.35); flash(w.msg||'Jump over the shock waves!'); } }
+    if(w.r>=w.maxR){ scene.remove(w.g); for(const m of w.g.children){ m.geometry.dispose(); m.material.dispose(); } X2.waves.splice(i,1); } } }
+// boss bar and big floating numbers
+function x2Bar(name,frac){ xpBossBar(name,frac); X2.barOn=!!name; }
+function x2AnyBoss(){ return !!(X2.barOn&&((AHI.boss&&!AHI.boss.dead)||(DEEP.levi&&DEEP.levi.hp>0)||(VAULT.king&&!VAULT.king.dead))); }
+// zombie looks for the new kinds (called from zombieMesh)
+var X2K={
+  burner(m){ const P=[], C=(w,h,d,x,y,z)=>P.push({g:BX(w,h,d,x,y,z),c:'#ff7a1a'}); C(.04,.32,.02,.09,1.0,.235); C(.03,.22,.02,-.11,.9,.235); C(.2,.03,.02,0,1.12,.235); C(.03,.26,.02,.12,1.04,-.235); C(.16,.03,.02,-.05,.8,-.235); C(.02,.12,.03,.24,.95,0); C(.02,.1,.03,-.24,1.05,.05); C(.12,.02,.02,0,1.5,.2);
+    const cm=new THREE.Mesh(mergeGeos(P,true),new THREE.MeshBasicMaterial({vertexColors:true})); (m.rig||m.g).add(cm); for(const a of [m.armL,m.armR,m.legL,m.legR]) if(a){ const c=new THREE.Mesh(BX(.025,.28,.025,.03,-.32,.1),X2_LAVA); a.add(c); } m.g.scale.set(.82*1.06,.82,.82*1.06); },
+  drowned(m){ const P=[]; for(let k=0;k<9;k++){ const a=k/9*TAU, x=Math.cos(a)*.2, z=Math.sin(a)*.2, L=.2+Math.random()*.35; P.push({g:BX(.03,L,.015,x,1.62-L/2,z),c:k%3?'#2f6b3a':'#3f8a4a'}); }
+    for(let k=0;k<7;k++) P.push({g:new THREE.SphereGeometry(.035,5,3).translate(R(-.2,.2),R(.7,1.25),.22*(Math.random()<.5?1:-1)),c:'#c9c2a8'}); for(let k=0;k<4;k++){ const L=.25+Math.random()*.3; P.push({g:BX(.04,L,.015,R(-.18,.18),1.2-L/2,.24),c:'#2f6b3a'}); }
+    x2Mesh(P,VC,m.rig||m.g).castShadow=false; },
+  rooter(m){ const P=[]; for(const [x,z] of [[-.13,.0],[.13,0]]) for(let k=0;k<5;k++){ const t=new THREE.TorusGeometry(.14,.025,4,8); t.rotateX(PI/2); t.translate(x,.12+k*.13,z); P.push({g:t,c:k%2?'#5a4630':'#3f5a2a'}); }
+    for(let k=0;k<6;k++){ const a=k/6*TAU, c=new THREE.ConeGeometry(.04,.3,4); c.rotateZ(Math.cos(a)*.8); c.rotateX(Math.sin(a)*.8); c.translate(Math.cos(a)*.12,1.62,Math.sin(a)*.12); P.push({g:c,c:'#5a4630'}); }
+    for(let k=0;k<8;k++) P.push({g:new THREE.SphereGeometry(.05,5,3).scale(1.4,.4,1).translate(R(-.22,.22),R(.75,1.25),R(-.2,.2)),c:'#4f8a3a'}); x2Mesh(P,VC,m.rig||m.g); m.g.scale.set(.82*1.08,.82*1.04,.82*1.08); },
+  guardian(m){ const P=[], S=(w,h,d,x,y,z,c)=>P.push({g:BX(w,h,d,x,y,z),c:c||'#7a8070'}); S(.7,.62,.5,0,.98,0,'#878d7c'); S(.3,.18,.56,-.4,1.26,0); S(.3,.18,.56,.4,1.26,0); S(.52,.5,.52,0,1.48,0,'#949a88'); S(.56,.08,.56,0,1.75,0,'#6f7564'); S(.6,.12,.5,0,.68,0,'#6f7564'); S(.08,.2,.02,0,1.0,.26,'#5c6352');
+    for(let k=0;k<5;k++) S(R(.1,.22),.04,R(.1,.2),R(-.3,.3),R(.7,1.7),.27*(Math.random()<.5?1:-1),'#4f7a3f');
+    x2Mesh(P,VC,m.rig||m.g); const eye=new THREE.Mesh(mergeGeos([{g:BX(.1,.05,.02,-.12,1.5,.265),c:'#78ffaa'},{g:BX(.1,.05,.02,.12,1.5,.265),c:'#78ffaa'}],true),new THREE.MeshBasicMaterial({vertexColors:true})); (m.rig||m.g).add(eye); m.eyeM=eye; m.g.scale.set(.82*1.55,.82*1.35,.82*1.5); } };
+var X2_COL={burner:['#2a1d18','#3a2218','#1d120e','#1a1a1a','#ffb04a'],drowned:['#7fa1ad','#2b4552','#1d2f38','#2f6b3a','#bff6ff'],rooter:['#6b5236','#3f5a2a','#3b2f1f','#3f5a2a','#c8ff6a'],guardian:['#8a917e','#6f7564','#5c6352','#6f7564','#78ffaa']};
+function x2Z(x,z,kind,y){ const q=new Person(x,z,{spawned:true,zombie:true,kind,y:y===undefined?groundHeight(x,z,3):y}); q.xpZ=true; q.aggro=3; return q; }
+// zombie hits on you from the new kinds
+function x2PlayerHit(z){ const k=z.zkind;
+  if(k==='rooter'&&!(X2.rootT>perfT)){ X2.rootT=perfT+2.2; X2.rooter=z; flash('A rooter has your legs! Hit it to break free'); Snd.scrape&&Snd.scrape(player.pos.x,player.pos.z); }
+  else if(k==='burner'){ if(!(X2.burnT>perfT)) flash('You\'re on fire!'); X2.burnT=perfT+2.5; }
+  else if(k==='guardian'){ const dx=player.pos.x-z.pos.x, dz=player.pos.z-z.pos.z, d=Math.hypot(dx,dz)||1; knock(player,dx/d*17,9,dz/d*17,7); damagePlayer(28); state.shake=Math.max(state.shake,.5); Snd.thud(z.pos.x,z.pos.z,9); return true; }
+  return false; }
+function x2SpeedMul(){ return X2.rootT>perfT?0:1; }
+function x2Comp(){ return !!(XP.eq&&XP.eq.compass); }
+/* ======================= 4. MOUNT AHI, THE VOLCANO ISLAND (south-east sea) ======================= */
+var AHI={x:560,z:565,R:104,lakeR:9.5,floorY:36,lakeY:35.3,riv:[],eruT:75,eru:null,boss:null,spawnT:0,found:false,smoke:[],lakeM:null,ash:null,rumble:0};
+// the island's shape: black-sand beach, lava-rock slopes, a crater rim at 47 m, a crater floor at 36 m and a lava lake (literal numbers: this runs before AHI exists)
+function ahiH(x,z){ const dx=x-560, dz=z-565, r=Math.hypot(dx,dz); if(r>104) return -99;
+  const n=Math.sin(x*.11+z*.07)*1.3+Math.sin(x*.043-z*.09)*1.8+Math.sin((x+z)*.21)*.5;
+  if(r>90) return .8-(r-90)/14*4.4;
+  if(r>24){ const t=(90-r)/66; return .8+46.2*Math.pow(t,1.45)+n*Math.min(1,(90-r)/10)*(1-t*.7); }
+  if(r>21) return 47+n*.15;
+  const a=Math.atan2(dx,-dz); if(Math.abs(a)<.22&&r>10.5) return 36+(r-10.5)/10.5*11;   // a ramp down into the crater on the north side
+  if(r>15) return 36+(r-15)/6*11; if(r>9.5) return 36+n*.1; return 35.3; }
+function ahiR(x,z){ return Math.hypot(x-AHI.x,z-AHI.z); }
+function ahiBuild(){ const g=new THREE.Group(); scene.add(g); AHI.g=g; const rnd=mulberry32(4711), C=AHI;
+  // the ground: a flat-shaded heightfield coloured by height
+  const S=2.5, N=89, X0=C.x-110, Z0=C.z-110, pos=[], col=[], c=new THREE.Color(), H=(i,j)=>ahiH(X0+i*S,Z0+j*S);
+  const hs=[]; for(let j=0;j<N;j++){ hs[j]=[]; for(let i=0;i<N;i++) hs[j][i]=H(i,j); }
+  const tri=(a,b,d)=>{ const cx=(a[0]+b[0]+d[0])/3, cz=(a[2]+b[2]+d[2])/3, cy=(a[1]+b[1]+d[1])/3, r=ahiR(cx,cz), sl=Math.max(Math.abs(a[1]-b[1]),Math.abs(a[1]-d[1]),Math.abs(b[1]-d[1])), v=rnd();
+    let k=r<C.lakeR+1.2?'#6a2a14':r<C.lakeR+3?'#3a2620':r<15.5?(v<.5?'#5a524c':'#4e4742'):cy<.3?'#24211f':cy<2.6?(v<.5?'#2e2a27':'#34302c'):cy>38?(v<.5?'#6a625c':'#5e5650'):sl>1.6?'#2a2523':(v<.33?'#3b3431':v<.66?'#433a36':'#352f2c');
+    c.set(k).convertSRGBToLinear(); for(const p of [a,b,d]){ pos.push(p[0],p[1],p[2]); col.push(c.r,c.g,c.b); } };
+  for(let j=0;j<N-1;j++) for(let i=0;i<N-1;i++){ const y00=hs[j][i], y10=hs[j][i+1], y01=hs[j+1][i], y11=hs[j+1][i+1]; if(Math.max(y00,y10,y01,y11)<-3.4) continue;
+    const p00=[X0+i*S,y00,Z0+j*S], p10=[X0+(i+1)*S,y10,Z0+j*S], p01=[X0+i*S,y01,Z0+(j+1)*S], p11=[X0+(i+1)*S,y11,Z0+(j+1)*S]; tri(p00,p01,p10); tri(p10,p01,p11); }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); geo.computeVertexNormals();
+  const gm=new THREE.Mesh(geo,VC); gm.receiveShadow=true; g.add(gm);
+  // the lava lake and the lava rivers running down the slopes
+  C.lakeM=new THREE.Mesh(new THREE.CircleGeometry(C.lakeR+.3,28).rotateX(-PI/2),X2_LAVA); C.lakeM.position.set(C.x,C.lakeY+.08,C.z); g.add(C.lakeM);
+  { const P=[]; for(let k=0;k<9;k++){ const a=rnd()*TAU, r=rnd()*7, cr=new THREE.CircleGeometry(.6+rnd()*1.1,6).rotateX(-PI/2); cr.translate(C.x+Math.cos(a)*r,C.lakeY+.12,C.z+Math.sin(a)*r); P.push({g:cr,c:'#3a1408'}); } x2Mesh(P,VC,g).castShadow=false; }
+  const RP=[], RC=[]; for(const [a0,ph] of [[2.25,0],[3.3,1.7],[4.35,3.1]]){ const pts=[]; for(let r=23;r<=74;r+=2.5){ const a=a0+Math.sin(r*.09+ph)*.13, x=C.x+Math.sin(a)*r, z=C.z-Math.cos(a)*r; pts.push({x,z,y:ahiH(x,z),w:3.6-(r-23)/51*1.6}); } C.riv.push(pts);
+    for(let k=0;k<pts.length-1;k++){ const A=pts[k], B=pts[k+1], dx=B.x-A.x, dz=B.z-A.z, L=Math.hypot(dx,dz)||1, nx=-dz/L, nz=dx/L;
+      for(const [w,mat,off] of [[1,RP,.14],[.4,RC,.2]]){ const q=(P,s,W)=>[P.x+nx*W*s,ahiH(P.x+nx*W*s,P.z+nz*W*s)+off,P.z+nz*W*s], a1=q(A,-1,A.w*w), a2=q(A,1,A.w*w), b1=q(B,-1,B.w*w), b2=q(B,1,B.w*w); mat.push(...a1,...b1,...a2,...a2,...b1,...b2); } } }
+  for(const [arr,mat] of [[RP,X2_LAVA],[RC,X2_LAVA2]]){ const rg=new THREE.BufferGeometry(); rg.setAttribute('position',new THREE.Float32BufferAttribute(arr,3)); rg.computeVertexNormals(); const rm=new THREE.Mesh(rg,mat); rm.material.side=THREE.DoubleSide; g.add(rm); }
+  // rocks, scorched dead trees and steam vents
+  { const P=[]; for(let k=0;k<70;k++){ const a=rnd()*TAU, r=26+rnd()*62, x=C.x+Math.sin(a)*r, z=C.z-Math.cos(a)*r, s=.5+rnd()*1.6, d=new THREE.DodecahedronGeometry(s,0); d.scale(1,.6+rnd()*.5,1); d.rotateY(rnd()*6); d.translate(x,ahiH(x,z)+s*.3,z); P.push({g:d,c:rnd()<.5?'#2a2523':'#3a322e'}); if(s>1.2) x2Solid(x-s*.7,x+s*.7,z-s*.7,z+s*.7,ahiH(x,z)-1,ahiH(x,z)+s*.9); }
+    // the rim's jagged teeth
+    for(let k=0;k<26;k++){ const a=k/26*TAU+rnd()*.1; if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<.3) continue; const r=22+rnd()*2, x=C.x+Math.sin(a)*r, z=C.z-Math.cos(a)*r, h=1.5+rnd()*2.5, cn=new THREE.ConeGeometry(1.1+rnd(),h,5); cn.translate(x,ahiH(x,z)+h/2-.3,z); P.push({g:cn,c:'#2f2826'}); }
+    x2Mesh(P,VC,g); }
+  try{ const M=natMats(), parts=new Map(); for(let k=0;k<11;k++){ const a=rnd()*TAU, r=72+rnd()*14, x=C.x+Math.sin(a)*r, z=C.z-Math.cos(a)*r; if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<.35) continue; const nm=['dead1','dead5','dead6','dead10'][k%4], s=1.4+rnd(), ry=rnd()*TAU;
+      for(const p of natGeo(nm)){ if(!parts.has(p.k)) parts.set(p.k,[]); parts.get(p.k).push(p.g.clone().rotateY(ry).scale(s,s,s).translate(x,ahiH(x,z)-.2,z)); } x2Solid(x-.4,x+.4,z-.4,z+.4,ahiH(x,z)-1,ahiH(x,z)+5); }
+    for(const [k,list] of parts){ const m=new THREE.Mesh(mergeGeos(list,false),M.dead); m.material=m.material.clone(); m.material.color&&m.material.color.multiplyScalar(.35); m.castShadow=true; g.add(m); } }catch(e){ console.warn('ahi trees',e); }
+  // a tall column of smoke over the crater (seen from the city)
+  { const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'), gr=x.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gr; x.fillRect(0,0,64,64); const tex=new THREE.CanvasTexture(cv);
+    for(let k=0;k<16;k++){ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:k<3?0x7a4a3a:0x4a4442,transparent:true,opacity:.55,depthWrite:false})); m.userData={y0:C.floorY+4+k*9,ph:rnd()*6}; m.scale.setScalar(12+k*3.2); m.position.set(C.x,m.userData.y0,C.z); g.add(m); C.smoke.push(m); } C.smokeTex=tex; }
+  // the jetty on the north beach, and a jet ski or two
+  { const P=[], y=-1.6; P.push({g:BX(3,.25,22,C.x,y-.12,457),c:'#6b5236'}); for(let z=447;z<=467;z+=4) for(const sx of [-1.4,1.4]) P.push({g:BX(.25,2.6,.25,C.x+sx,y-1.2,z),c:'#3b2f22'}); for(let z=447;z<=467;z+=1.1) P.push({g:BX(3.04,.04,.12,C.x,y+.02,z),c:'#5b4636'});
+    P.push({g:BX(.12,1.6,.12,C.x+1.6,y+.8,447.5),c:'#3b2f22'}); x2Mesh(P,VC,g); x2Solid(C.x-1.5,C.x+1.5,446,468,y-1.2,y);
+    const sm=lam('#ffffff',{map:textTex(['MOUNT AHI','⚠ ACTIVE VOLCANO · KEEP OFF THE LAVA'],'#3a1408','#ffd2a6',512,128),roughness:.7}); const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.7),sm); sg.position.set(C.x+1.6,y+1.9,447.5); sg.rotation.y=PI; g.add(sg); }
+  try{ for(const [x,z,cl] of [[556,438,'#ff7a1a'],[564,438,'#2a9d8f'],[556,404,'#e63946'],[564,404,'#ffb703']]){ const j=new Car(x,z,0,'free',{variant:'jetski',color:cl}); Object.assign(j,{boat:true,baseY:WATER_Y-.12,ph:Math.random()*6}); j.pos.y=j.baseY; j.keep=true; } }catch(e){ console.warn('ahi skis',e); }
+  // the observatory hut (abandoned): a note and a crate inside, door on the north side
+  { const hx=532, hz=483, y=Math.max(ahiH(hx-3,hz-2.5),ahiH(hx+3,hz-2.5),ahiH(hx-3,hz+2.5),ahiH(hx+3,hz+2.5),ahiH(hx,hz))+.1; AHI.hut={x:hx,z:hz,y}; const P=[], W='#8a8a7e', A=(w,h,d,x,yy,z,cc)=>P.push({g:BX(w,h,d,hx+x,y+yy,hz+z),c:cc||W});
+    A(6.4,.3,5.4,0,-.15,0,'#4a4a44'); A(6.4,3,.2,0,1.5,2.6); A(.2,3,5.4,-3.1,1.5,0); A(.2,3,5.4,3.1,1.5,0); A(2.2,3,.2,-2.1,1.5,-2.6); A(2.2,3,.2,2.1,1.5,-2.6); A(2,1,.2,0,2.5,-2.6); A(6.8,.2,5.8,0,3.1,0,'#5a5a52');
+    A(2.4,.08,1,-1.6,.95,1.9,'#6b5236'); A(.08,.9,.08,-2.7,.5,1.5,'#3b2f22'); A(.08,.9,.08,-.5,.5,1.5,'#3b2f22'); A(.5,.4,.4,-1.9,1.2,1.9,'#2a2d33'); A(.9,.6,.08,-1.2,1.5,2.4,'#1d3a2a'); A(1,.5,2,2.2,.25,.8,'#5b4636'); A(.9,.15,1.9,2.2,.55,.8,'#3a5a7a');
+    A(.08,4,.08,2.8,3.2,2.2,'#9aa0a6'); A(1.6,.05,1,1.5,3.35,-1.4,'#1d2a4a'); x2Mesh(P,VC,g);
+    for(const [x0,x1,z0,z1] of [[-3.2,3.2,2.5,2.7],[-3.2,-3,-2.7,2.7],[3,3.2,-2.7,2.7],[-3.2,-1,-2.7,-2.5],[1,3.2,-2.7,-2.5]]) x2Solid(hx+x0,hx+x1,hz+z0,hz+z1,y-.3,y+3.2); x2Solid(hx-3.2,hx+3.2,hz-2.7,hz+2.7,y-1.5,y);
+    const sm=lam('#ffffff',{map:textTex(['TUMBLETON VOLCANO OBSERVATORY','· station closed ·'],'#e8e4d6','#2a2a2a',512,96),roughness:.7}); const sg=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.64),sm); sg.position.set(hx,y+3.6,hz-2.75); sg.rotation.y=PI; g.add(sg);
+    XP_SURF.push({x:hx-1.6,z:hz+1.2,y,r:1.6,label:'Read the field notes',use:()=>{ const add=menuOpen('📜 Field notes · Dr. Hēni Rua'); add('Day 3: The seismograph won\'t stop. Mount Ahi is waking up. The lava lake in the crater has risen four metres.\n\nDay 5: Something moved in the lake. Big. It climbed half out, glowing like a coal, then slid back under. The tremors follow it.\n\nDay 6: Found the old Cold War bunker at the end of the lava tubes, east slope. Supplies still sealed. If the boat doesn\'t come, that\'s where I\'ll be.','',null,'',true); add('Put them down','',()=>menuDone()); achStat('note'); }});
+    XP_SURF.push({x:hx+2.2,z:hz+.4,y,r:1.4,label:()=>XP.loot['ahi:hut']?'Empty crate':'Open the crate',use:()=>{ if(XP.loot['ahi:hut']){ flash('Already looted'); return; } XP.loot['ahi:hut']=1; xpSave(); earn(300); for(const k in AMMO) if(state.owned[k]){ const a=ammoOf(k); a.res=Math.min(AMMO[k].tot,a.res+AMMO[k].mag); } save(); Snd.rack&&Snd.rack(); flash('+'+money(300)+' and some ammo'); }}); }
+  // the lava tube entrance on the east slope
+  { const a=PI/2, r=58, x=C.x+Math.sin(a)*r, z=C.z-Math.cos(a)*r, y=ahiH(x,z); AHI.tubeIn={x:x+1.5,z,y:ahiH(x+1.5,z)}; const P=[];
+    for(let k=0;k<=10;k++){ const t=k/10*PI, rr=3.2, px=x+.4, py=y+Math.sin(t)*rr*1.05, pz=z+Math.cos(t)*rr, d=new THREE.DodecahedronGeometry(1.1+rnd()*.6,0); d.translate(px,py,pz); P.push({g:d,c:rnd()<.5?'#2a2523':'#3a322e'}); }
+    x2Mesh(P,VC,g); const mouth=new THREE.Mesh(new THREE.CircleGeometry(3,16,0,PI),new THREE.MeshBasicMaterial({color:0x050302})); mouth.rotation.y=PI/2; mouth.position.set(x,y-.2,z); g.add(mouth);
+    const gl=new THREE.Mesh(new THREE.CircleGeometry(.9,10,0,PI),X2_LAVA); gl.rotation.y=PI/2; gl.position.set(x-.05,y-.15,z); g.add(gl);
+    XP_SURF.push({x:x+1.6,z,y:AHI.tubeIn.y,r:3,label:'Go into the lava tubes',use:()=>tubeEnter()}); }
+  tubeBuild(); }
+// eruptions: a rumble, lava bombs around you, ash falling
+function ahiErupt(){ const C=AHI; C.eru={t:0,n:0}; banner('MOUNT AHI IS ERUPTING','Watch for the red circles · lava bombs incoming',true); Snd.thunder&&Snd.thunder(true); state.shake=Math.max(state.shake,.5); C.rumble=3;
+  if(!C.ash){ const n=900, p=new Float32Array(n*3); for(let i=0;i<n;i++){ p[i*3]=(Math.random()-.5)*60; p[i*3+1]=Math.random()*26; p[i*3+2]=(Math.random()-.5)*60; } const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.BufferAttribute(p,3)); C.ash=new THREE.Points(gg,new THREE.PointsMaterial({color:0x6a625c,size:.14,transparent:true,opacity:.85,depthWrite:false})); C.ash.frustumCulled=false; scene.add(C.ash); } C.ash.visible=true; C.ashT=28; }
+function ahiBomb(){ const P=player.pos, a=Math.random()*TAU, r=Math.random()<.3?Math.random()*2:3+Math.random()*16; const x=P.x+Math.cos(a)*r+player.vel.x*.8, z=P.z+Math.sin(a)*r+player.vel.z*.8; if(ahiR(x,z)>100) return; const y=ahiH(x,z);
+  x2Warn(x,y,z,2.4,1.5,()=>x2Splash(x,y,z,2.8,18,'A lava bomb hit you!',true)); const C=AHI; x2Lob(C.x+R(-4,4),C.floorY+10,C.z+R(-4,4),x,y,z,1.5,X2_LAVA,1.1); }
+function ahiTick(dt){ const C=AHI, P=activeCar?activeCar.pos:player.pos, r=ahiR(P.x,P.z), foot=player.pos.y-HIP;
+  for(const m of C.smoke){ const u=m.userData; m.position.y=u.y0+((perfT*1.6+u.ph*9)%30); m.position.x=C.x+Math.sin(perfT*.05+u.ph)*4+(m.position.y-C.floorY)*.08; m.material.opacity=.5*(1-((perfT*1.6+u.ph*9)%30)/30*.6); }
+  if(C.lakeM) C.lakeM.material.color.setHSL(.045,1,.48+Math.sin(perfT*2)*.04);
+  if(r>260){ if(C.boss&&people.includes(C.boss)){ removePerson(C.boss); C.boss=null; x2Bar(null); } return; }
+  if(!C.found&&r<108&&(foot>-.5||activeCar)){ C.found=true; xpFind('ahi','Mount Ahi','A smoking volcano island · lava, eruptions and something in the crater',500); }
+  // lava hurts: the crater lake and the rivers
+  if(!activeCar&&!state.over&&r<80){ if(r<C.lakeR+.2&&foot<C.floorY-.2){ x2Burn(35,dt,'LAVA! Get out!'); if(player.ground){ const dx=player.pos.x-C.x, dz=player.pos.z-C.z, d=Math.hypot(dx,dz)||1; player.vel.set(dx/d*7,7,dz/d*7); player.ground=false; } }
+    for(const pts of C.riv) for(let k=0;k<pts.length-1;k++){ const A=pts[k], B=pts[k+1], vx=B.x-A.x, vz=B.z-A.z, L2=vx*vx+vz*vz, t=clamp(((player.pos.x-A.x)*vx+(player.pos.z-A.z)*vz)/L2,0,1), qx=A.x+vx*t, qz=A.z+vz*t;
+      if(Math.hypot(player.pos.x-qx,player.pos.z-qz)<A.w*.9&&foot<ahiH(qx,qz)+.6){ x2Burn(24,dt,'You\'re standing in lava!'); if(player.ground){ player.vel.y=5.5; player.ground=false; } break; } } }
+  if(C.rumble>0){ C.rumble-=dt; state.shake=Math.max(state.shake,.12); }
+  if(C.ash&&C.ash.visible){ C.ashT-=dt; const a=C.ash.geometry.attributes.position, p=a.array; for(let i=0;i<p.length;i+=3){ p[i+1]-=dt*2.2; if(p[i+1]<-2) p[i+1]+=26; } a.needsUpdate=true; C.ash.position.set(Math.round(camera.position.x/4)*4,camera.position.y-10,Math.round(camera.position.z/4)*4); if(C.ashT<=0) C.ash.visible=false; }
+  if(story.on||mpClient()) return;
+  // eruptions while you're on or near the island
+  if(r<140&&!XP.in){ C.eruT-=dt; if(C.eruT<=0&&!C.eru){ C.eruT=R(80,130); ahiErupt(); } }
+  if(C.eru){ C.eru.t+=dt; if(C.eru.t>1.5&&C.eru.n<12&&C.eru.t>1.5+C.eru.n*.55){ C.eru.n++; if(r<110&&!activeCar) ahiBomb(); } if(C.eru.t>9) C.eru=null; }
+  // burners walk the slopes
+  C.spawnT-=dt; if(C.spawnT<=0&&r<100&&!XP.in){ C.spawnT=3; const n=people.filter(q=>q.ahiZ&&!q.dead&&people.includes(q)).length; if(n<6&&!C.boss){ for(let t=0;t<8;t++){ const a=Math.random()*TAU, d=26+Math.random()*24, x=P.x+Math.cos(a)*d, z=P.z+Math.sin(a)*d, rr=ahiR(x,z); if(rr<26||rr>88) continue; const q=x2Z(x,z,'burner',ahiH(x,z)); q.ahiZ=true; break; } } }
+  ahiBossTick(dt,r); }
+/* ---------- the Magma Brute: climbs out of the lava lake; slams lava splashes and throws lava; gets faster as it cools ---------- */
+function magmaGear(p){ const mat=new THREE.MeshBasicMaterial({color:0xff6a1a}); mat.toneMapped=false; const P=[]; for(let k=0;k<22;k++){ const w=.02+Math.random()*.05, h=.1+Math.random()*.3; P.push({g:BX(w,h,.03,R(-.3,.3),R(.65,1.6),.24*(Math.random()<.5?1:-1)),c:'#ffffff'}); }
+  for(let k=0;k<8;k++) P.push({g:BX(.03,R(.1,.3),R(.1,.3),.3*(Math.random()<.5?1:-1),R(.75,1.3),R(-.2,.2)),c:'#ffffff'}); const cm=new THREE.Mesh(mergeGeos(P,false),mat); (p.rig||p.g).add(cm);
+  for(const a of [p.armL,p.armR,p.legL,p.legR]) if(a){ const c=new THREE.Mesh(BX(.04,.4,.04,0,-.35,.1),mat); a.add(c); }
+  const rk=new THREE.Mesh(mergeGeos([{g:new THREE.DodecahedronGeometry(.16,0).translate(-.32,1.3,0),c:'#2a2220'},{g:new THREE.DodecahedronGeometry(.16,0).translate(.32,1.3,0),c:'#2a2220'},{g:new THREE.DodecahedronGeometry(.12,0).translate(0,1.72,-.08),c:'#2a2220'},{g:new THREE.ConeGeometry(.06,.25,4).translate(-.12,1.82,0),c:'#2a2220'},{g:new THREE.ConeGeometry(.06,.25,4).translate(.12,1.82,0),c:'#2a2220'}],true),VC); (p.rig||p.g).add(rk); p.lavaMat=mat; }
+function ahiBossMake(){ const C=AHI, p=new Person(C.x,C.z,{spawned:true,zombie:true,kind:'brute',y:C.lakeY-5,colors:['#3a2a24','#2a1a14','#1d120e','#111111']}); p.hp=p.hpMax=320; p.xpBoss=true; p.xpZ=true; p.zdmg=26; p.r=1.5; p.reward=0; p.aggro=0; p.g.scale.setScalar(2.7); magmaGear(p); p.mode='lift'; p.mg={st:'rise',t:0,cd:3,lob:5};
+  banner('THE MAGMA BRUTE','It climbs out of the lava lake · jump its shock waves, dodge the lava',true); Snd.sting&&Snd.sting(); Snd.groan(C.x,C.z); state.shake=Math.max(state.shake,.5); return p; }
+function ahiBossTick(dt,r){ const C=AHI, foot=player.pos.y-HIP, inC=r<20&&foot>C.floorY-1.5&&!activeCar;
+  if(!C.boss){ if(inC&&brespReady('magma')&&!state.over) C.boss=ahiBossMake(); else x2Bar(null); return; }
+  const p=C.boss, M=p.mg;
+  if(!people.includes(p)){ C.boss=null; x2Bar(null); return; }
+  if(p.dead||p.hp<=0){ if(!M.done){ M.done=true; x2Bar(null); const first=!XP.boss.magma; XP.boss.magma=1; xpSave(); brespSet('magma'); const pay=first?4000:1000; earn(pay); banner('THE MAGMA BRUTE IS DOWN!','+'+money(pay)+(first?' · it drops the Obsidian Heart':' · rematch won')); Snd.fanfare&&Snd.fanfare(); if(first) setTimeout(()=>xpRelic('oheart','Obsidian Heart'),1200); achStat&&achStat('xpboss'); setTimeout(()=>{ if(people.includes(p)) removePerson(p); if(C.boss===p) C.boss=null; },9000); } return; }
+  // leave and it sinks back; die and it resets
+  if(r>45||state.over){ M.away=(M.away||0)+dt; if(M.away>(state.over?1:8)){ removePerson(p); C.boss=null; x2Bar(null); flash('The Magma Brute sinks back into the lava'); return; } } else M.away=0;
+  x2Bar('🌋 THE MAGMA BRUTE',p.hp/p.hpMax); const heat=p.hp/p.hpMax; if(p.lavaMat) p.lavaMat.color.setRGB(1,.25+.25*heat,.05*heat).multiplyScalar(.35+.65*heat+.15*Math.sin(perfT*4));
+  M.t+=dt; M.cd-=dt; M.lob-=dt; const dx=player.pos.x-p.pos.x, dz=player.pos.z-p.pos.z, d=Math.hypot(dx,dz)||1;
+  if(M.st==='rise'){ p.pos.set(C.x,C.lakeY-5+Math.min(1,M.t/2.6)*(5+HIP*2.7*.38),C.z); p.yaw=Math.atan2(dx,dz); p.g.quaternion.setFromAxisAngle(UP,p.yaw); p.g.position.copy(p.pos); if(Math.random()<dt*14) puff(C.x+R(-3,3),C.lakeY+.5,C.z+R(-3,3),0xff7a1a,1,false);
+    if(M.t>2.6){ M.st='fight'; p.mode='walk'; p.vel.set(0,0,0); say(p,'HHHRRRAAAAARGH!',true); } return; }
+  // it cools as it's hurt: slower glow, faster feet
+  p.zspeed=M.st==='wind'?0:1.2+(1-heat)*2.4; p.aggro=0;
+  if(ahiR(p.pos.x,p.pos.z)>14.5){ const ex=p.pos.x-C.x, ez=p.pos.z-C.z, e=Math.hypot(ex,ez); p.pos.x=C.x+ex/e*14.5; p.pos.z=C.z+ez/e*14.5; }
+  if(M.st==='wind'){ M.wt-=dt; p.g.scale.setScalar(2.7*(1+Math.sin(M.wt*30)*.03)); if(p.vel){ p.vel.x=0; p.vel.z=0; } if(M.wt<=0){ M.st='fight'; p.g.scale.setScalar(2.7); const y=C.floorY; state.shake=Math.max(state.shake,.6); Snd.thud(p.pos.x,p.pos.z,10); puff(p.pos.x,y+.5,p.pos.z,0xff7a1a,2.5,true);
+      x2Wave(p.pos.x,y,p.pos.z,10+(1-heat)*5,24,18,0xff6a1a,'The lava splash knocked you flat · jump the shock waves!'); if(heat<.5) setTimeout(()=>{ if(people.includes(p)&&!p.dead) x2Wave(p.pos.x,C.floorY,p.pos.z,13,24,16,0xffb43a,'Another splash!'); },700);
+      for(let k=0;k<5;k++){ const a=Math.random()*TAU, rr=3+Math.random()*6; x2Fire(p.pos.x+Math.cos(a)*rr,C.floorY,p.pos.z+Math.sin(a)*rr,1.4,6); } } return; }
+  if(M.cd<=0&&d<11){ M.cd=heat<.5?4.2:6; M.st='wind'; M.wt=.9; say(p,'GRRRHHH...',false); Snd.groan(p.pos.x,p.pos.z); return; }
+  if(M.lob<=0&&d>7){ M.lob=heat<.5?3.5:5; const n=heat<.5?4:3; for(let k=0;k<n;k++){ const x=player.pos.x+(k?R(-4,4):0)+player.vel.x*.9, z=player.pos.z+(k?R(-4,4):0)+player.vel.z*.9, y=Math.max(C.floorY,ahiH(x,z));
+      x2Warn(x,y,z,2.2,1.35,()=>x2Splash(x,y,z,2.6,16,'Burnt by a lava blob!',true)); x2Lob(p.pos.x,p.pos.y+3,p.pos.z,x,y,z,1.35,X2_LAVA,1.3); } say(p,'HRAH!',false); }
+  if(Math.random()<dt*3) x2Fire(p.pos.x,C.floorY,p.pos.z,1.2,3); }
+/* ---------- the lava tubes and the old Cold War bunker (a tile-map dungeon built far east) ---------- */
+var TUBE={id:'ahi_t',name:'Mount Ahi lava tubes',ox:3800,oz:-420,T:2.5,ceilH:4.6,tall:['H'],tallH:11,low:['w'],lowY:-.55,waterY:-.22,waterMat:X2_LAVA,stal:.05,seed:77,
+  rows:x2Rows(60,36,[['e',5,18,3,3,'.'],['c',6,18,18,12,3,'.'],['e',21,12,5,4,'.'],['c',16,15,26,9,1,'w'],['e',22,12,1,1,'.'],['c',24,13,33,21,3,'.'],['e',38,22,6,5,'H'],['e',38,22,2,2,'w'],['c',43,22,50,22,2,'.'],['r',50,18,57,26,'.'],['c',21,16,14,26,2,'.'],['e',13,28,3,2,'.']]),
+  rock:['#2b2522','#332b27','#3b322d'],floor:['#2e2724','#352d29','#2a2421'],bed:'#5a1a08',fog:0x2a0c04,dens:.026,amb:.42,torch:1.7,spawned:{},live:false};
+XP.list.push(TUBE);
+function tubeBuild(){ const D=TUBE; xpGrid(D); D.feats=D.feats||[]; const g=D.group, P=[], at=(i,j)=>xpTileW(D,i,j);
+  // the bunker room: concrete walls, shelves, bunks, a radio desk and the supply room
+  { const a=at(50,18), b=at(57,26), x0=a.x-1.25, x1=b.x+1.25, z0=a.z-1.25, z1=b.z+1.25, C='#8a877b';
+    P.push({g:BX(x1-x0,.06,z1-z0,(x0+x1)/2,.03,(z0+z1)/2),c:'#55534c'},{g:BX(.3,4.4,z1-z0,x1-.15,2.2,(z0+z1)/2),c:C},{g:BX(x1-x0,4.4,.3,(x0+x1)/2,2.2,z0+.15),c:C},{g:BX(x1-x0,4.4,.3,(x0+x1)/2,2.2,z1-.15),c:C},{g:BX(.3,4.4,(z1-z0)/2-1.4,x0+.15,2.2,z0+((z1-z0)/2-1.4)/2),c:C},{g:BX(.3,4.4,(z1-z0)/2-1.4,x0+.15,2.2,z1-((z1-z0)/2-1.4)/2),c:C},{g:BX(.36,.5,2.9,x0+.15,4,(z0+z1)/2),c:'#5b6168'});
+    for(let k=0;k<3;k++){ P.push({g:BX(3,.08,.8,x0+3+k*3.6,1.0,z1-.7),c:'#5b6168'},{g:BX(3,.08,.8,x0+3+k*3.6,1.9,z1-.7),c:'#5b6168'}); for(let m=0;m<4;m++) P.push({g:BX(.5,.4,.4,x0+2+k*3.6+m*.7,1.25,z1-.7),c:m%2?'#4d6b2f':'#6b5236'}); }
+    for(let k=0;k<2;k++){ P.push({g:BX(2,.4,.9,x1-1.4,.5+k*1.3,z0+1+k*0),c:'#4a4e56'},{g:BX(1.9,.15,.8,x1-1.4,.75+k*1.3,z0+1),c:'#6b7a5a'}); }
+    P.push({g:BX(1.6,.8,.7,(x0+x1)/2,.4,z0+.6),c:'#5b6168'},{g:BX(.6,.4,.4,(x0+x1)/2-.3,1,z0+.5),c:'#2a2d33'},{g:BX(.12,.12,.02,(x0+x1)/2-.4,1.05,z0+.29),c:'#9fe870'},{g:BX(2.4,1.4,.04,(x0+x1)/2+1.6,2,z0+.32),c:'#c9c2a0'});
+    const sm=lam('#ffffff',{map:textTex(['STATION AHI · 1962','CIVIL DEFENCE · AUTHORISED ONLY'],'#3d4a3a','#e8e4c4',512,96),roughness:.7}); const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.5),sm); sg.position.set(x0+.32,3.4,(z0+z1)/2); sg.rotation.y=PI/2; g.add(sg);
+    for(const [x0b,x1b,z0b,z1b] of [[x1-.3,x1,z0,z1],[x0,x1,z0,z0+.3],[x0,x1,z1-.3,z1]]) x2Solid(x0b,x1b,z0b,z1b,-1,4.4);
+    for(const [za,zb] of [[z0,(z0+z1)/2-1.4],[(z0+z1)/2+1.4,z1]]) x2Solid(x0,x0+.3,za,zb,-1,4.4);
+    const fc=x2Feat(D,56,25,'',null); xpCrate(D,fc,'supply'); const fu=fc.use; fc.use=()=>{ const was=XP.loot[fc.key]; fu(); if(!was){ earn(1200); state.hp=100; flash('The bunker supplies: +'+money(1200)+', full health and ammo'); } };
+    xpNote(D,x2Feat(D,53,19,'',null),'Station Ahi · logbook','14 Oct 1962. Bunker sealed for the duration. Six of us, food for a year.\n\n3 Nov 1962. The tremors are getting worse. Kowhai says the lava tubes are "breathing". We have stopped going past the second chamber.\n\n9 Nov 1962. Haunui went to check the lake vent. He came back... wrong. Burnt black, cracks glowing. He set the bunks on fire. We are leaving tonight.'); }
+  xpNote(D,x2Feat(D,13,28,'',null),'A scorched page','Dr. Rua again. The burners came out of the tubes when the lake rose. Fire follows them, so don\'t stand where they\'ve walked. The thing in the crater lake is the biggest of them. When it cools it gets faster. When it slams the ground, the lava splashes outward: JUMP.');
+  { const f=x2Feat(D,14,27,'',null); xpCrate(D,f,'grotto'); }
+  x2Feat(D,4,18,'Climb back out to the slope',()=>{ xpFade(); const t=AHI.tubeIn; xpGo(t.x+1.5,t.y,t.z,PI/2,'Back on Mount Ahi'); });
+  // glowing cracks on the walls and floor near the lava
+  for(let j=0;j<D.rows.length;j++) for(let i=0;i<D.rows[0].length;i++) if(D.rows[j][i]==='w'){ for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) if(D.rows[j+b]&&D.rows[j+b][i+a]&&D.rows[j+b][i+a]!=='w'&&D.rows[j+b][i+a]!=='#'&&Math.random()<.5){ const p=at(i+a,j+b); P.push({g:BX(R(.6,1.4),.03,.08,p.x+R(-.6,.6),.02,p.z+R(-.6,.6)).rotateY(R(0,3)),c:'#ff8a2a'}); } }
+  const m=x2Mesh(P,VC,g); m.castShadow=false;
+  D.spots=[[21,10,'burner'],[23,14,'burner'],[36,20,'burner'],[40,24,'burner'],[38,19,'burner'],[46,22,'burner'],[13,27,'burner'],[30,17,'normal']]; }
+function tubeEnter(){ const D=TUBE; xpFade(); const p=xpTileW(D,5,18); xpGo(p.x,0,p.z,-PI/2,'The lava tubes · it\'s hot down here'); xpFind('ahi_tubes','The lava tubes','Under Mount Ahi · burners and an old bunker',300); }
+function tubeTick(dt){ const D=TUBE; if(XP.in!==D){ D.live=false; return; }
+  if(!D.live){ D.live=true; for(const [i,j,k] of D.spots){ const p=xpTileW(D,i,j); x2Z(p.x+R(-1,1),p.z+R(-1,1),k,0); } }
+  if(!activeCar&&xpTileAt(D,player.pos.x,player.pos.z)==='w'&&player.pos.y-HIP<.1){ x2Burn(30,dt,'LAVA! Get out!'); if(player.ground){ player.vel.y=6; player.ground=false; } } }
+/* ======================= 5. THE WRECK AND THE DEEP (south-west sea) =======================
+   The cargo ship Kahurangi has run aground on the reef, bow up, stern awash, containers everywhere.
+   The bridge has diving gear and bolt cutters. The flooded hold leads down into the Deep. */
+var KAH={x0:-548,x1:-452,z0:462,z1:478,y0:-1,rise:5,found:false,spawnT:0,cont:[],gearM:null};
+function kahY(x){ return KAH.y0+clamp((x-KAH.x0)/(KAH.x1-KAH.x0),0,1)*KAH.rise; }
+function kahBuild(){ const K=KAH, g=new THREE.Group(), L=K.x1-K.x0, W=K.z1-K.z0, zc=(K.z0+K.z1)/2, pitch=Math.atan(K.rise/L), rnd=mulberry32(5150); g.position.set(K.x0,K.y0,zc); g.rotation.z=pitch; scene.add(g); K.g=g; const P=[], A=(w,h,d,x,y,z,c)=>P.push({g:BX(w,h,d,x,y,z),c});
+  // the hull: red below, black band, a pointed bow, deck, rails
+  A(L,7,W,L/2,-3.6,0,'#7a1f1f'); A(L,1.2,W+.1,L/2,-.6,0,'#1d1f22'); for(let k=0;k<5;k++){ const w=W*(1-k/5)*.9+.6; A(1.6,8,w,L+.8+k*1.6,-3.6+k*.2,0,k<3?'#7a1f1f':'#5a1717'); A(1.6,1.2,w+.1,L+.8+k*1.6,-.6+k*.2,0,'#1d1f22'); }
+  A(L,.2,W-.4,L/2,.1,0,'#5a5f63'); for(let x=2;x<L;x+=4) for(const s of [-1,1]) A(.1,1.1,.1,x,.65,s*(W/2-.25),'#e8e8e2'); for(const s of [-1,1]) A(L,.08,.08,L/2,1.2,s*(W/2-.25),'#e8e8e2');
+  for(let k=0;k<26;k++) A(R(.4,2.4),R(.05,.5),.06,R(2,L-2),R(-6,-1),(rnd()<.5?1:-1)*(W/2+.03),'#5a2a14');
+  // the bridge at the stern: a room you walk into (door facing the bow), storeys above, a funnel
+  const bx0=4, bx1=16; A(1,3.2,13,bx0+.5,1.6,0,'#e8e8e2'); A(.6,3.2,5.4,bx1-.3,1.6,-3.8,'#e8e8e2'); A(.6,3.2,5.4,bx1-.3,1.6,3.8,'#e8e8e2'); A(.6,.8,2.2,bx1-.3,2.8,0,'#e8e8e2'); A(12,3.2,.5,10,1.6,-6.25,'#e8e8e2'); A(12,3.2,.5,10,1.6,6.25,'#e8e8e2');
+  A(12.4,6,13.4,10,6.2,0,'#e8e8e2'); A(12.6,1.2,13.6,10,7.4,0,'#1d2b3a'); A(11,.3,15,10,9.35,0,'#c9c9c2'); A(3,5,3,7,11.5,0,'#7a1f1f'); A(3.05,1,3.05,7,13.4,0,'#1d1f22'); A(.2,6,.2,13,12.5,0,'#9aa0a6');
+  A(4,.05,.8,10,.96,-5.4,'#6b5236'); A(1.2,1.1,.8,6,.55,-5.4,'#4a4e56'); A(.06,1,.06,12,1.4,0,'#3b2f22'); { const wh=new THREE.TorusGeometry(.42,.05,5,12); wh.translate(12,1.9,0); P.push({g:wh,c:'#6b4a2b'}); } A(2,1,1,9,.5,5.4,'#4a4e56'); A(.8,.6,.06,9,1.3,5.9,'#1d3a2a');
+  // containers along the deck, two rows with an aisle; one stack has toppled
+  const CC=['#2f80ed','#e5484d','#27ae60','#f2c94c','#ff7a1a','#5b6168','#8a3ab9','#1d6f86']; K.stacks=[];
+  for(let i=0;i<11;i++) for(const zs of [-1,1]){ const x=21+i*6.6, n=1+Math.floor(rnd()*3), ci=Math.floor(rnd()*CC.length); for(let k=0;k<n;k++){ const c=CC[(ci+k*3)%CC.length]; A(6.06,2.55,2.44,x,.2+1.28+k*2.6,zs*4.3,c); A(6.1,.1,2.48,x,.2+2.57+k*2.6,zs*4.3,'#3a3d42'); }
+    K.stacks.push({x:K.x0+x,z:zc+zs*4.3,n}); }
+  for(let k=0;k<3;k++){ const bxg=BX(6.06,2.55,2.44,0,0,0); bxg.rotateX(.5+k*.3); bxg.rotateY(.2*k); bxg.translate(80+k*4,1+k*.4,-1.2+k*.8); P.push({g:bxg,c:CC[k*2]}); }
+  // the open cargo hatch
+  A(3.4,.5,.3,56,.35,1.7,'#3a3d42'); A(3.4,.5,.3,56,.35,-1.7,'#3a3d42'); A(.3,.5,3.4,54.3,.35,0,'#3a3d42'); A(.3,.5,3.4,57.7,.35,0,'#3a3d42'); A(3,.02,3,56,.23,0,'#061218'); A(.1,3,.1,55.6,-1.2,.6,'#9aa0a6'); A(.1,3,.1,56.4,-1.2,.6,'#9aa0a6');
+  // the mast and a crane
+  A(.5,10,.5,92,5,0,'#c9c9c2'); A(.3,.3,10,92,9,0,'#c9c9c2'); A(1,1,1,40,.7,0,'#e5a02b'); A(.4,8,.4,40,4.6,0,'#e5a02b'); A(9,.4,.4,44,8.4,0,'#e5a02b');
+  x2Mesh(P,VC,g);
+  // the name on the stern
+  { const sm=lam('#ffffff',{map:textTex(['KAHURANGI','TUMBLETON'],'#7a1f1f','#f2f2ee',512,128),roughness:.7}); const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),sm); sg.position.set(-.06,-1.2,0); sg.rotation.y=-PI/2; g.add(sg); }
+  // spilled containers in the water
+  { const P2=[]; for(let k=0;k<6;k++){ const b=BX(6.06,2.55,2.44,0,0,0); b.rotateZ(R(-.5,.5)); b.rotateX(R(-.4,.4)); b.rotateY(R(0,3)); const x=K.x0+12+k*13+R(-3,3), z=k%2?K.z1+R(5,12):K.z0-R(5,12); b.translate(x,WATER_Y-.6,z); P2.push({g:b,c:CC[(k*5)%CC.length]}); x2Solid(x-2.4,x+2.4,z-2.4,z+2.4,-4,WATER_Y+.4); } x2Mesh(P2); }
+  // colliders: the sloped deck is a ramp; a debris ramp lets you climb out of the water at the stern
+  ramps.push({x:(K.x0+K.x1)/2,z:zc,y:K.y0,L,W:W-.4,H:K.rise,c:1,s:0}); ramps.push({x:K.x0-4,z:zc,y:-3.6,L:8,W:4,H:2.65,c:1,s:0});
+  { const sl=BX(8.6,.4,4,0,0,0); sl.rotateZ(Math.atan(2.65/8)); sl.translate(K.x0-4,-2.3,zc); x2Mesh([{g:sl,c:'#3a3d42'},{g:BX(1.2,1.4,1.2,K.x0-6.5,-2.9,zc+2.6),c:'#5b6168'},{g:BX(1.4,.9,1,K.x0-3,-2.2,zc-2.5),c:'#2f80ed'}]); }
+  for(let x=K.x0;x<K.x1;x+=8){ const y=kahY(x+4); for(const zz of [K.z0+.2,K.z1-.6]) x2Solid(x,x+8,zz,zz+.4,y-.5,y+1.1); }
+  const by=x=>kahY(x); for(const [x0,x1,z0,z1] of [[bx0,bx0+1,-6.5,6.5],[bx1-.6,bx1,-6.5,-1.1],[bx1-.6,bx1,1.1,6.5],[bx0,bx1,-6.5,-6],[bx0,bx1,6,6.5]]) x2Solid(K.x0+x0,K.x0+x1,zc+z0,zc+z1,by(K.x0+x0)-.5,by(K.x0+x1)+3.2);
+  x2Solid(K.x0+bx0,K.x0+bx1,zc-6.6,zc+6.6,by(K.x0+bx1)+3.2,by(K.x0+bx1)+10.5);
+  for(const s of K.stacks){ const y=kahY(s.x); x2Solid(s.x-3.03,s.x+3.03,s.z-1.22,s.z+1.22,y-.3,y+.2+s.n*2.6); }
+  x2Solid(K.x0+91.7,K.x0+92.3,zc-.3,zc+.3,kahY(K.x0+92),kahY(K.x0+92)+10);
+  // things to use: the captain's locker on the bridge, the containers, the hatch
+  const bxw=K.x0+10, bzw=zc-5.2; XP_SURF.push({x:bxw,z:bzw,y:kahY(bxw),r:1.8,label:()=>XP.loot['kah:gear']?'The captain\'s locker (empty)':'Open the captain\'s locker',use:()=>{ if(XP.loot['kah:gear']){ flash('You already have the diving gear and bolt cutters'); return; } XP.loot['kah:gear']=1; xpSave(); Snd.rack&&Snd.rack(); banner('DIVING GEAR','Mask, fins, air tank and a dive torch · plus a pair of bolt cutters'); flash('Now you can open the locked containers and dive into the flooded hold'); }});
+  XP_SURF.push({x:K.x0+12.5,z:zc+5.3,y:kahY(K.x0+12.5),r:1.4,label:'Read the captain\'s log',use:()=>{ const add=menuOpen('📜 Captain\'s log · MV Kahurangi'); add('Night 1: Ran aground on the reef in the fog. No injuries. Holds 1 and 2 flooding.\n\nNight 2: Cookie went down to check the engine room. He didn\'t come back up. Then the crew in the water started climbing back aboard. Grey, bloated, eyes like pearls. Faster in the water than any of us.\n\nNight 3: There\'s an old wreck on the seabed past the hull breach, and something huge circles it. If you go down there, the engine room still has air at the top. And if it chases you, lead it into the shallows: it can\'t turn there.','',null,'',true); add('Close the log','',()=>menuDone()); achStat('note'); }});
+  const LOOT=[['cash','A pallet of cash bags'],['gun','Crates of rifles'],['ammo','Ammunition'],['car','A car, shrink-wrapped'],['drown','Something moving inside...']];
+  for(let i=0;i<5;i++){ const s=K.stacks[i*2+1], x=s.x, z=s.z-1.6, key='kah:c'+i, lock=i===1||i===3; K.cont.push({x,z,key});
+    XP_SURF.push({x,z,y:kahY(x),r:1.6,label:()=>XP.loot[key]?'Empty container':lock&&!XP.loot['kah:gear']?'Locked container · you need bolt cutters (try the bridge)':lock?'Cut the lock and open the container':'Open the container',use:()=>kahOpen(i,key,lock,x,z)}); }
+  XP_SURF.push({x:K.x0+56,z:zc,y:kahY(K.x0+56),r:2.4,label:()=>XP.loot['kah:gear']?'Dive into the flooded hold':'The hold is flooded · you need diving gear (try the bridge)',use:()=>{ if(!XP.loot['kah:gear']){ flash('It\'s flooded down there. Find diving gear first: the captain\'s locker on the bridge'); return; } deepEnter(); }});
+  K.hatch={x:K.x0+56,z:zc}; }
+function kahOpen(i,key,lock,x,z){ if(XP.loot[key]){ flash('Empty'); return; } if(lock&&!XP.loot['kah:gear']){ flash('It\'s padlocked. Bolt cutters are in the captain\'s locker on the bridge'); return; } XP.loot[key]=1; xpSave(); Snd.rack&&Snd.rack(); plBend&&plBend();
+  if(i===0){ earn(2500); flash('A pallet of cash bags: +'+money(2500)); }
+  else if(i===1){ const g=['m4','sniper','lmg','smg'].find(k=>!state.owned[k]); if(g){ state.owned[g]=true; ammoOf(g); save(); banner('RARE WEAPON',WEAPONS[g].name+' · it\'s yours'); } else { earn(3000); flash('Rifles you already have: sold for +'+money(3000)); } }
+  else if(i===2){ for(const k in AMMO) if(state.owned[k]){ const a=ammoOf(k); a.res=AMMO[k].tot-a.mag; } save(); flash('Ammunition: every gun you own is full'); }
+  else if(i===3){ try{ GAR.cars.push({id:GAR.n++,v:'hc_lite',col:'#1d6f86',mods:{},out:false}); garSave(); banner('A RARE CAR','A Vento Lite hypercar, shipped to your garage'+(typeof ownN==='function'&&ownN()<1?' · buy a house to drive it':'')); }catch(e){ earn(8000); flash('+'+money(8000)); } }
+  else { const q=x2Z(x,z-1.2,'drowned',kahY(x)); q.aggro=8; q.kahZ=true; say(q,'GHHHRRLLL',false); flash('A drowned sailor bursts out!'); Snd.groan(x,z); }
+  achStat&&achStat('loot'); }
+function kahTick(dt){ const K=KAH, P=activeCar?activeCar.pos:player.pos, xc=(K.x0+K.x1)/2, zc=(K.z0+K.z1)/2, d=Math.hypot(P.x-xc,P.z-zc);
+  if(!K.found&&d<70){ K.found=true; xpFind('wreck','The Kahurangi','A cargo ship run aground on the reef · something lives in the Deep below',500); }
+  if(d>200||story.on||mpClient()) return;
+  K.spawnT-=dt; if(K.spawnT<=0&&d<80&&!XP.in){ K.spawnT=3; const n=people.filter(q=>q.kahZ&&!q.dead&&people.includes(q)).length; if(n<7){ const onDeck=Math.random()<.55; let x,z,y;
+      if(onDeck){ x=R(K.x0+20,K.x1-6); z=zc+R(-1.5,1.5); y=kahY(x); } else { const a=Math.random()*TAU; x=P.x+Math.cos(a)*R(22,36); z=P.z+Math.sin(a)*R(22,36); y=groundHeight(x,z); if(x>K.x0-4&&x<K.x1+6&&z>K.z0-2&&z<K.z1+2) return; }
+      if(Math.hypot(x-player.pos.x,z-player.pos.z)<14) return; const q=x2Z(x,z,'drowned',y); q.kahZ=true; } } }
+/* ---------- the Deep: flooded holds, the engine room, a hull breach onto the seabed, the old galleon ---------- */
+var DEEP={id:'deep',name:'The Deep',ox:3800,oz:-40,T:2.5,ceilH:6,tall:['H'],tallH:22,stal:0,seed:91,style:'concrete',
+  rows:x2Rows(92,40,[['r',2,14,13,26,'.'],['r',14,19,19,21,'.'],['r',20,12,31,28,'.'],['r',32,18,35,20,'.'],['r',36,14,46,24,'.'],['c',47,19,52,19,3,'.'],['e',70,20,19,18,'H']]),
+  rock:['#2f4a52','#36535a','#2a434a'],floor:['#5a6a5e','#62715f','#566656'],fog:0x0b3a4a,dens:.045,amb:.34,torch:1.9,spawned:{},live:false,levi:null,sharks:[],air:[],tanks:[]};
+XP.list.push(DEEP);
+function deepBuild(){ const D=DEEP; xpGrid(D); const g=D.group, P=[], at=(i,j)=>xpTileW(D,i,j), rnd=mulberry32(919), T=D.T;
+  // steel plate floors and rusty walls in the holds and engine room
+  for(const [i0,j0,i1,j1] of [[2,14,13,26],[20,12,31,28],[36,14,46,24],[14,19,19,21],[32,18,35,20]]){ const a=at(i0,j0), b=at(i1,j1); P.push({g:BX(b.x-a.x+T,.06,b.z-a.z+T,(a.x+b.x)/2,.03,(a.z+b.z)/2),c:'#4a5254'}); for(let k=0;k<(i1-i0)*2;k++) P.push({g:BX(R(.3,1.6),.08,R(.3,2),R(a.x,b.x),.05,R(a.z,b.z)),c:rnd()<.5?'#6b3a1a':'#5a2a14'}); }
+  // sunken containers in the holds, a car in hold 2
+  const CC=['#2f80ed','#e5484d','#27ae60','#f2c94c','#5b6168'];
+  for(const [i,j,ry,st] of [[5,16,0,2],[9,16,0,1],[5,24,.3,1],[10,23,1.57,2],[23,14,0,2],[28,14,0,1],[23,26,.2,2],[28,25,0,1],[26,20,.8,0]]){ const p=at(i,j); for(let k=0;k<Math.max(1,st);k++){ const b=BX(6,2.55,2.44,0,0,0); b.rotateY(ry); b.translate(p.x,1.28+k*2.6,p.z); P.push({g:b,c:CC[(i+j+k)%CC.length]}); } const hw=Math.abs(Math.cos(ry))*3+Math.abs(Math.sin(ry))*1.22, hd=Math.abs(Math.sin(ry))*3+Math.abs(Math.cos(ry))*1.22; x2Solid(p.x-hw,p.x+hw,p.z-hd,p.z+hd,-1,2.6*Math.max(1,st)); }
+  { const p=at(25,21); P.push({g:BX(1.9,.8,4.2,p.x,.6,p.z),c:'#c9302c'},{g:BX(1.7,.6,2,p.x,1.25,p.z-.3),c:'#1d2b3a'}); for(const [a,b] of [[-.95,-1.3],[.95,-1.3],[-.95,1.3],[.95,1.3]]) P.push({g:new THREE.CylinderGeometry(.35,.35,.25,10).rotateZ(PI/2).translate(p.x+a,.35,p.z+b),c:'#1d1f22'}); }
+  // the engine room: two big engines, pipes, an air pocket at the top
+  for(const [i,j] of [[39,17],[39,21]]){ const p=at(i,j); P.push({g:BX(6,3.4,2.6,p.x+2,1.7,p.z),c:'#4a4e56'},{g:BX(6.2,.3,2.8,p.x+2,3.5,p.z),c:'#6b3a1a'}); for(let k=0;k<6;k++) P.push({g:new THREE.CylinderGeometry(.22,.22,.9,8).translate(p.x-.5+k*1,3.9,p.z),c:'#6b7078'}); x2Solid(p.x-1,p.x+5,p.z-1.3,p.z+1.3,-1,3.4); }
+  for(let k=0;k<8;k++){ const p=at(36+k,14); P.push({g:new THREE.CylinderGeometry(.18,.18,2.5,6).rotateZ(PI/2).translate(p.x,5.2,p.z+.6+k%2*.5),c:'#8a6d4a'}); }
+  { const a=at(38,15), b=at(45,18); D.air.push({x0:a.x-1.25,x1:b.x+1.25,z0:a.z-1.25,z1:b.z+1.25,y:3.6}); const w=new THREE.Mesh(new THREE.PlaneGeometry(b.x-a.x+T,b.z-a.z+T).rotateX(PI/2),new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false})); w.position.set((a.x+b.x)/2,3.6+.85,(a.z+b.z)/2); g.add(w); D.airM=[w]; }
+  // the entry shaft: light and air from the hatch above
+  { const p=at(4,20); D.air.push({x0:p.x-3,x1:p.x+3,z0:p.z-3,z1:p.z+3,y:-1}); const sh=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.4,6,10,1,true),new THREE.MeshBasicMaterial({color:0xcff4ff,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide})); sh.position.set(p.x,3,p.z); g.add(sh);
+    P.push({g:BX(.08,6,.08,p.x-.35,3,p.z+1.2),c:'#9aa0a6'},{g:BX(.08,6,.08,p.x+.35,3,p.z+1.2),c:'#9aa0a6'}); for(let k=0;k<10;k++) P.push({g:BX(.7,.06,.06,p.x,.4+k*.55,p.z+1.2),c:'#9aa0a6'}); }
+  x2Feat(D,4,20,'Climb back up to the deck',()=>{ xpFade(); const h=KAH.hatch; xpGo(h.x+2.6,kahY(h.x+2.6),h.z,PI/2,'Back on the Kahurangi'); },2.6);
+  // the seabed: sand, rocks, coral, kelp, light from above, and the old galleon
+  const sc=at(70,20); for(let k=0;k<120;k++){ const a=rnd()*TAU, r=Math.sqrt(rnd())*44, x=sc.x+Math.cos(a)*r, z=sc.z+Math.sin(a)*r*.95; if(xpTileAt(D,x,z)!=='H') continue; const v=rnd();
+    if(v<.35){ const d=new THREE.DodecahedronGeometry(.6+rnd()*1.6,0); d.scale(1,.6,1); d.translate(x,.2,z); P.push({g:d,c:rnd()<.5?'#3a4a48':'#4a5a52'}); }
+    else if(v<.6){ for(let m=0;m<3;m++){ const c=new THREE.ConeGeometry(.15+rnd()*.2,.6+rnd()*1.4,5); c.translate(x+R(-.6,.6),.4+rnd()*.4,z+R(-.6,.6)); P.push({g:c,c:['#ff6b6b','#ff9f43','#f368e0','#feca57'][Math.floor(rnd()*4)]}); } }
+    else if(v<.85){ const h=4+rnd()*9; P.push({g:BX(.25,h,.06,x,h/2,z).rotateY(rnd()*3),c:'#2f7a3a'}); }
+    else P.push({g:new THREE.SphereGeometry(.8+rnd(),7,5).scale(1.5,.35,1.2).translate(x,.1,z),c:'#a89a78'}); }
+  for(let k=0;k<6;k++){ const sh=new THREE.Mesh(new THREE.CylinderGeometry(1.5,4,22,10,1,true),new THREE.MeshBasicMaterial({color:0xcff4ff,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide})); sh.position.set(sc.x+R(-30,30),11,sc.z+R(-30,30)); g.add(sh); }
+  // the galleon: lying on the seabed, a hole in its side, the treasure room inside (with trapped air)
+  { const gx=sc.x+2, gz=sc.z, Lg=26, Wg=8, wood='#4a3424', dk='#3b2a1c'; D.gal={x:gx,z:gz};
+    P.push({g:BX(Lg,1,Wg,gx,.5,gz),c:dk},{g:BX(Lg,5,.5,gx,3,gz+Wg/2),c:wood},{g:BX(9,5,.5,gx-8.5,3,gz-Wg/2),c:wood},{g:BX(11,5,.5,gx+7.5,3,gz-Wg/2),c:wood},{g:BX(9,1.2,.5,gx-8.5+9/2+3,4.9,gz-Wg/2),c:wood},{g:BX(.5,5,Wg,gx-Lg/2,3,gz),c:wood},{g:BX(.5,5,Wg,gx+Lg/2,3,gz),c:wood},{g:BX(Lg+1,.5,Wg+1,gx,5.7,gz),c:dk});
+    for(let k=0;k<5;k++) P.push({g:BX(2,6-k,Wg*(1-k*.15),gx+Lg/2+1+k*1.6,3+k*.3,gz),c:k%2?wood:dk}); P.push({g:BX(4,3,Wg+1,gx-Lg/2+2,7.4,gz),c:wood},{g:BX(.6,9,.6,gx+2,10,gz).rotateZ(.5),c:dk},{g:BX(.5,6,.5,gx-6,8.6,gz),c:dk},{g:BX(6,.3,.3,gx-6,9.5,gz),c:dk});
+    for(let k=0;k<20;k++) P.push({g:BX(R(.5,2),.06,R(.3,1),R(gx-12,gx+12),1.04,R(gz-3,gz+3)),c:'#e8b923'});
+    P.push({g:BX(1.4,.9,.9,gx+10,1.45,gz+2.6),c:'#6b4a2b'},{g:BX(1.44,.12,.94,gx+10,1.9,gz+2.6),c:'#e8b923'});
+    for(const [x0,x1,z0,z1] of [[-Lg/2,Lg/2,Wg/2-.25,Wg/2+.25],[-Lg/2,-4,-Wg/2-.25,-Wg/2+.25],[2,Lg/2,-Wg/2-.25,-Wg/2+.25],[-Lg/2-.25,-Lg/2+.25,-Wg/2,Wg/2],[Lg/2-.25,Lg/2+.25,-Wg/2,Wg/2]]) x2Solid(gx+x0,gx+x1,gz+z0,gz+z1,-1,5.5);
+    x2Solid(gx-4,gx+2,gz-Wg/2-.25,gz-Wg/2+.25,4.3,5.5); x2Solid(gx-Lg/2,gx+Lg/2,gz-Wg/2,gz+Wg/2,5.5,6.5); x2Solid(gx+Lg/2,gx+Lg/2+9,gz-Wg/2,gz+Wg/2,-1,6);
+    D.air.push({x0:gx-Lg/2,x1:gx+Lg/2,z0:gz-Wg/2,z1:gz+Wg/2,y:3.6}); const w=new THREE.Mesh(new THREE.PlaneGeometry(Lg,Wg).rotateX(PI/2),new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false})); w.position.set(gx,3.6+.85,gz); g.add(w);
+    const fc={c:'*',x:gx+10,z:gz+2.6,label:()=>XP.loot['deep:chest']?'The captain\'s chest (empty)':'Open the captain\'s chest',use:()=>{ if(XP.loot['deep:chest']){ flash('Empty'); return; } XP.loot['deep:chest']=1; xpSave(); earn(5000); Snd.coins&&Snd.coins(); banner('SUNKEN TREASURE','The galleon\'s gold · +'+money(5000)); achStat&&achStat('loot'); }}; D.feats.push(fc);
+    xpNote(D,{c:'*',x:gx-8,z:gz+2.4},'A brass-bound log, 1868','The Tāwhiri Star, bound for Tumbleton with the colony\'s gold. Holed on the reef. The great shark followed us down. It does not sleep. It circles the gold.'); }
+  // the shallows: a sandbank rising towards the north-east corner. Lead the big shark up here and it beaches itself
+  { const p=at(83,8); D.shal={x:p.x,z:p.z,r:9}; ramps.push({x:p.x-4,z:p.z+4,y:0,L:20,W:18,H:12,c:Math.cos(.75),s:Math.sin(.75)}); const sb=BX(21,.6,19,0,0,0); sb.rotateZ(Math.atan(12/20)); sb.rotateY(.75); sb.translate(p.x-4,6,p.z+4); P.push({g:sb,c:'#c9b98a'});
+    const sh=new THREE.Mesh(new THREE.CylinderGeometry(3,6,22,12,1,true),new THREE.MeshBasicMaterial({color:0xfff4c8,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide})); sh.position.set(p.x,11,p.z-2); g.add(sh); }
+  // air tanks to grab
+  for(const [i,j] of [[29,27],[44,23],[58,30],[78,30]]){ const p=at(i,j), m=new THREE.Mesh(mergeGeos([{g:new THREE.CylinderGeometry(.16,.16,.8,10).translate(0,.4,0),c:'#f2c94c'},{g:new THREE.CylinderGeometry(.06,.06,.15,6).translate(0,.86,0),c:'#3a3d42'}],true),VC); m.position.set(p.x,0,p.z); g.add(m); const t={m,x:p.x,z:p.z,back:0}; D.tanks.push(t); D.feats.push({c:'*',x:p.x,z:p.z,label:()=>t.back>perfT?'Empty tank (refills soon)':'Grab the air tank',use:()=>{ if(t.back>perfT) return; t.back=perfT+60; X2.o2=Math.min(1,X2.o2+.6); m.visible=false; Snd.pop&&Snd.pop(); flash('Fresh air! +60% oxygen'); }}); }
+  xpNote(D,x2Feat(D,42,23,'',null),'Cookie\'s note (soggy)','Engine room. Air at the top, near the pipes: swim up and breathe. Something grey keeps coming through the breach. Pearly eyes. I\'m not going out there again.');
+  const m=x2Mesh(P,VC,g); m.castShadow=false;
+  // fish schools
+  D.fish=[]; for(let k=0;k<5;k++){ const fg=new THREE.Group(); for(let n=0;n<10;n++){ const f=new THREE.Mesh(BX(.08,.14,.32,R(-1.5,1.5),R(-.8,.8),R(-1.5,1.5)),lam(['#feca57','#48dbfb','#ff9ff3'][k%3])); fg.add(f); } fg.position.set(sc.x+R(-25,25),R(3,14),sc.z+R(-25,25)); g.add(fg); D.fish.push({g:fg,a:R(0,6),r:R(8,20),y:fg.position.y,s:R(.2,.4),cx:fg.position.x,cz:fg.position.z}); }
+  D.spots=[[8,18,'drowned'],[11,22,'drowned'],[24,17,'drowned'],[29,22,'drowned'],[42,20,'drowned'],[56,20,'drowned'],[64,14,'drowned'],[72,30,'drowned']];
+  D.bubbles=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(60*3),3)),new THREE.PointsMaterial({color:0xdff8ff,size:.09,transparent:true,opacity:.8,depthWrite:false})); D.bubbles.frustumCulled=false; g.add(D.bubbles); D.bub=[...Array(60)].map(()=>({x:0,y:-99,z:0})); }
+function deepEnter(){ xpFade(); const p=xpTileW(DEEP,4,20); X2.o2=Math.max(X2.o2,1); xpGo(p.x,3,p.z+2.5,PI/2,'You dive into the flooded hold · watch your air'); xpFind('deep','The Deep','Flooded holds, an engine room and an old wreck on the seabed',400); }
+/* ---------- sharks: a few small ones in the deep part, and the Leviathan around the galleon ---------- */
+function sharkMesh(s,col){ const g=new THREE.Group(), top=col||'#3a4f5c', P=[{g:new THREE.SphereGeometry(1,16,10).scale(1.15,1.05,3.6),c:top},{g:new THREE.SphereGeometry(1,14,8).scale(1,.75,3.2).translate(0,-.32,.2),c:'#c9d2d6'},{g:new THREE.ConeGeometry(.75,2.6,10).rotateX(PI/2).scale(1,.75,1).translate(0,-.05,4.2),c:top},
+    {g:new THREE.ConeGeometry(.55,2,4).scale(.25,1,1).rotateX(-.45).translate(0,1.5,-.3),c:top},{g:BX(2.6,.12,1,1.6,-.45,.9).rotateZ(-.35).rotateY(-.4),c:top},{g:BX(2.6,.12,1,-1.6,-.45,.9).rotateZ(.35).rotateY(.4),c:top}];
+  for(let k=0;k<4;k++) P.push({g:BX(.04,.5,.04,.62,.05,1.2+k*.32).rotateZ(.2),c:'#1d262c'},{g:BX(.04,.5,.04,-.62,.05,1.2+k*.32).rotateZ(-.2),c:'#1d262c'});
+  if(s>.6) for(let k=0;k<5;k++) P.push({g:BX(.06,.04,R(.6,1.4),R(-.9,.9),R(.2,.8),R(-2,2)).rotateY(R(-.5,.5)),c:'#8a9aa2'});
+  const body=new THREE.Mesh(mergeGeos(P,true),VC); body.castShadow=false; g.add(body);
+  const jaw=new THREE.Mesh(mergeGeos([{g:BX(1.1,.25,1.6,0,0,.8),c:'#c9d2d6'},...[...Array(6)].map((_,k)=>({g:new THREE.ConeGeometry(.06,.22,4).translate(-.42+k*.17,.2,1.5),c:'#f2f2ee'}))],true),VC); jaw.position.set(0,-.55,3.1); g.add(jaw);
+  const teeth=new THREE.Mesh(mergeGeos([...Array(8)].map((_,k)=>({g:new THREE.ConeGeometry(.07,.26,4).rotateX(PI).translate(-.55+k*.16,-.42,4.3-Math.abs(k-3.5)*.12),c:'#f2f2ee'})),true),VC); g.add(teeth);
+  const eyeM=new THREE.MeshBasicMaterial({color:0x111111}); for(const sx of [-.62,.62]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),eyeM); e.position.set(sx,.12,3.4); g.add(e); }
+  const tail=new THREE.Group(); tail.position.set(0,0,-3.3); tail.add(new THREE.Mesh(mergeGeos([{g:new THREE.ConeGeometry(.5,2.4,8).rotateX(-PI/2).translate(0,0,-1.1),c:top},{g:BX(.14,2.6,1.1,0,1,-2.3).rotateX(.5),c:top},{g:BX(.14,1.8,.9,0,-.7,-2.2).rotateX(-.6),c:top}],true),VC)); g.add(tail);
+  g.scale.setScalar(s); return {g,jaw,tail,eyeM}; }
+function sharkFwd(S,o){ const cp=Math.cos(S.pitch); o.set(Math.sin(S.yaw)*cp,Math.sin(S.pitch),Math.cos(S.yaw)*cp); return o; }
+function sharkPose(S,dt){ S.M.g.position.copy(S.pos); S.M.g.rotation.set(0,0,0); S.M.g.rotateY(S.yaw); S.M.g.rotateX(-S.pitch); S.ph=(S.ph||0)+dt*(2+S.spd*.5); S.M.tail.rotation.y=Math.sin(S.ph)*(.35+S.spd*.02); S.M.jaw.rotation.x=S.bite>0?.6:.08+Math.sin(S.ph*.5)*.05; }
+function deepOpen(x,y,z){ const D=DEEP; if(xpTileAt(D,x,z)==='#') return false; const f=xpFloor(x,z); if(y<groundHeight(x,z,y)+.6) return false; const t=xpTileAt(D,x,z), top=t==='H'?D.tallH:D.ceilH; return y<top-.8&&!solidAt(x,y,z); }
+function sharkSteer(S,tx,ty,tz,dt,turn){ const dx=tx-S.pos.x, dy=ty-S.pos.y, dz=tz-S.pos.z, ya=Math.atan2(dx,dz), pa=Math.atan2(dy,Math.hypot(dx,dz)); S.yaw=lerpA(S.yaw,ya,Math.min(1,dt*turn)); S.pitch+=(clamp(pa,-.6,.6)-S.pitch)*Math.min(1,dt*turn); }
+function sharkMove(S,dt){ const f=sharkFwd(S,x2V), nx=S.pos.x+f.x*S.spd*dt, ny=S.pos.y+f.y*S.spd*dt, nz=S.pos.z+f.z*S.spd*dt; const head=S.len*.42;
+  if(deepOpen(nx+f.x*head,ny,nz+f.z*head)){ S.pos.set(nx,ny,nz); return true; } S.yaw+=dt*2.5; return false; }
+function smallShark(x,z){ const D=DEEP, S={pos:new V3(x,R(4,12),z),yaw:R(0,6),pitch:0,spd:5,len:4.5,M:sharkMesh(.32,'#4a5f6a'),hp:6,cd:R(3,6),bite:0,orb:R(0,6),st:'circle'}; D.group.add(S.M.g);
+  S.tg=x2Tg({at:()=>S.pos,r:1.2,col:0xff3b3b,hit(d){ S.hp-=d; if(S.hp<=0&&!S.dead){ S.dead=perfT; S.tg.on=false; earn(40); flash('Shark down! +$40'); } }}); D.sharks.push(S); return S; }
+function smallSharksTick(dt){ const D=DEEP, P=player.pos;
+  for(let i=D.sharks.length-1;i>=0;i--){ const S=D.sharks[i]; if(S.dead){ S.pos.y-=dt*1.2; S.M.g.rotation.z+=dt; S.M.g.position.copy(S.pos); if(perfT-S.dead>6){ D.group.remove(S.M.g); x2TgOff(S.tg); D.sharks.splice(i,1); } continue; }
+    S.cd-=dt; S.bite-=dt; const d=Math.hypot(P.x-S.pos.x,P.y-S.pos.y,P.z-S.pos.z);
+    if(S.st==='circle'){ S.orb+=dt*.6; sharkSteer(S,P.x+Math.cos(S.orb)*8,P.y+Math.sin(S.orb*1.3)*2,P.z+Math.sin(S.orb)*8,dt,2); S.spd=5; if(S.cd<=0&&d<22){ S.st='dart'; S.t=0; } }
+    else { S.t+=dt; sharkSteer(S,P.x,P.y,P.z,dt,4); S.spd=10; if(d<2.2&&S.bite<=0){ S.bite=.5; damagePlayer(10); knock(player,(P.x-S.pos.x)/d*5,3,(P.z-S.pos.z)/d*5,4); flash('A shark bites you!'); S.st='circle'; S.cd=R(4,7); } if(S.t>2.5){ S.st='circle'; S.cd=R(3,6); } }
+    sharkMove(S,dt); sharkPose(S,dt); } }
+// the Leviathan: circles, then lunges at you. Lure it up into the shallows and it beaches itself
+function leviMake(){ const D=DEEP, c=xpTileW(D,70,20), L={pos:new V3(c.x-20,8,c.z),yaw:PI/2,pitch:0,spd:7,len:14,M:sharkMesh(1),hp:260,hpMax:260,st:'circle',t:0,cd:5,bite:0,orb:0,ph2:false}; D.group.add(L.M.g); D.levi=L;
+  for(const [k,r] of [[4.5,2.4],[0,2.7],[-4.5,1.9]]) L['tg'+k]=x2Tg({at:()=>{ const f=sharkFwd(L,new V3()); return {x:L.pos.x+f.x*k,y:L.pos.y+f.y*k,z:L.pos.z+f.z*k}; },r,col:0xff3b3b,hit(d,kind){ leviHurt(d*(k>4?1.4:1),kind); }});
+  banner('THE LEVIATHAN','A huge shark circles the old wreck · lure it into the shallows (north-east) to beach it',true); Snd.sting&&Snd.sting(); Snd.groan(L.pos.x,L.pos.z); return L; }
+function leviHurt(d,kind){ const L=DEEP.levi; if(!L||L.hp<=0) return; const m=L.st==='stuck'?2.5:L.st==='stun'?1.5:1; L.hp-=d*m; if(m>1) puff(L.pos.x,L.pos.y,L.pos.z,0xff3b3b,.5,false);
+  if(!L.ph2&&L.hp<L.hpMax/2){ L.ph2=true; banner('THE LEVIATHAN · ENRAGED','It calls in more sharks and lunges faster',true); for(let k=0;k<2;k++){ const c=xpTileW(DEEP,70,20); smallShark(c.x+R(-15,15),c.z+R(-15,15)); } }
+  if(L.hp<=0) leviDie(); }
+function leviDie(){ const D=DEEP, L=D.levi; L.st='dead'; L.t=0; for(const k of [4.5,0,-4.5]) x2TgOff(L['tg'+k]); x2Bar(null); const first=!XP.boss.levi; XP.boss.levi=1; xpSave(); brespSet('levi'); const pay=first?4500:1100; earn(pay);
+  banner('THE LEVIATHAN IS DOWN!','+'+money(pay)+(first?' · the Captain\'s Compass was in its belly':' · rematch won')); Snd.fanfare&&Snd.fanfare(); if(first) setTimeout(()=>xpRelic('compass','The Captain\'s Compass'),1200); achStat&&achStat('xpboss'); }
+function leviTick(dt){ const D=DEEP, L=D.levi, P=player.pos; if(!L) return; const M=L.M;
+  if(L.st==='dead'){ L.t+=dt; L.pos.y=Math.max(1,L.pos.y-dt*1.5); L.pitch=-.3; M.g.position.copy(L.pos); M.g.rotation.z=Math.min(PI*.9,L.t*.8); if(L.t>14){ D.group.remove(M.g); D.levi=null; } return; }
+  if(state.over){ D.group.remove(M.g); for(const k of [4.5,0,-4.5]) x2TgOff(L['tg'+k]); D.levi=null; x2Bar(null); return; }
+  x2Bar('🦈 THE LEVIATHAN',L.hp/L.hpMax); L.t+=dt; L.cd-=dt; L.bite-=dt; const f=sharkFwd(L,new V3()), hx=L.pos.x+f.x*6, hy=L.pos.y+f.y*6, hz=L.pos.z+f.z*6, dh=Math.hypot(P.x-hx,P.y-hy,P.z-hz), fast=L.ph2?1.25:1;
+  M.eyeM.color.setHex(L.st==='tel'||L.st==='charge'?0xff2a2a:0x111111);
+  if(L.st==='circle'){ L.orb+=dt*.35*fast; sharkSteer(L,P.x+Math.cos(L.orb)*18,clamp(P.y+Math.sin(L.orb*1.7)*3,3,17),P.z+Math.sin(L.orb)*18,dt,1.2); L.spd=7*fast;
+    if(dh<3.2&&L.bite<=0){ L.bite=2.2; damagePlayer(18); knock(player,f.x*8,4,f.z*8,5); flash('The Leviathan snaps at you!'); state.shake=Math.max(state.shake,.4); }
+    if(L.cd<=0){ L.st='tel'; L.t=0; Snd.groan(L.pos.x,L.pos.z); } }
+  else if(L.st==='tel'){ L.spd=1.5; sharkSteer(L,P.x,P.y,P.z,dt,4); if(Math.random()<dt*10) puff(hx,hy,hz,0xdff8ff,.6,false); if(L.t>1.1){ L.st='charge'; L.t=0; L.dir=sharkFwd(L,new V3()).clone(); } }
+  else if(L.st==='charge'){ L.spd=21*fast; const n=L.pos.clone().addScaledVector(L.dir,L.spd*dt), nh=n.clone().addScaledVector(L.dir,6);
+    const sh=D.shal&&Math.hypot(nh.x-D.shal.x,nh.z-D.shal.z)<D.shal.r+4&&groundHeight(nh.x,nh.z,nh.y)>4;
+    if(sh){ L.st='stuck'; L.t=0; state.shake=Math.max(state.shake,.6); banner('IT BEACHED ITSELF!','The Leviathan is stuck in the shallows · hit it now!',true); Snd.thud(L.pos.x,L.pos.z,10); puff(nh.x,nh.y,nh.z,0xc9b98a,2,true); }
+    else if(!deepOpen(nh.x,nh.y,nh.z)){ L.st='stun'; L.t=0; Snd.bonk(L.pos.x,L.pos.z,8); state.shake=Math.max(state.shake,.4); flash('It slammed into the rock and it\'s dazed!'); }
+    else { L.pos.copy(n); if(dh<3.4&&L.bite<=0){ L.bite=1.5; damagePlayer(25); knock(player,L.dir.x*14,6,L.dir.z*14,7); state.shake=Math.max(state.shake,.6); flash('The Leviathan rams you!'); } if(L.t>2.3){ L.st='circle'; L.cd=R(4,6)/fast; } } }
+  else if(L.st==='stuck'){ L.spd=0; M.g.rotation.z=Math.sin(L.t*9)*.25; if(L.t>6.5){ L.st='circle'; L.cd=R(3,5); L.yaw+=PI; flash('It wriggles free!'); } }
+  else if(L.st==='stun'){ L.spd=0; if(L.t>1.8){ L.st='circle'; L.cd=R(3,5); L.yaw+=PI*.8; } }
+  if(L.st==='circle'||L.st==='tel') sharkMove(L,dt);
+  if(L.st!=='stuck') sharkPose(L,dt); else { M.g.position.copy(L.pos); M.tail.rotation.y=Math.sin(L.t*14)*.6; } }
+// diving: oxygen, air pockets, bubbles, drowned that swim at you
+function deepTick(dt){ const D=DEEP, P=player.pos; X2.dive=XP.in===D&&!activeCar;
+  if(!X2.dive){ X2.o2=Math.min(1,X2.o2+dt*.4); if(XP.in!==D){ D.live=false; if(D.levi&&D.levi.st!=='dead'){ D.group.remove(D.levi.M.g); for(const k of [4.5,0,-4.5]) x2TgOff(D.levi['tg'+k]); D.levi=null; x2Bar(null); } for(const S of D.sharks){ D.group.remove(S.M.g); x2TgOff(S.tg); } D.sharks.length=0; } return; }
+  if(!D.live){ D.live=true; for(const [i,j,k] of D.spots){ const p=xpTileW(D,i,j), q=x2Z(p.x,p.z,'drowned',R(1,4)); q.deepZ=true; q.mode='lift'; q.vel.set(0,0,0); } for(let k=0;k<2;k++){ const c=xpTileW(D,64+k*10,30-k*16); smallShark(c.x,c.z); } }
+  const head=P.y+.6, inAir=D.air.some(a=>P.x>a.x0&&P.x<a.x1&&P.z>a.z0&&P.z<a.z1&&head>a.y);
+  X2.o2=inAir?Math.min(1,X2.o2+dt*.5):Math.max(0,X2.o2-dt/90); if(X2.o2<=0) x2Burn(9,dt,'Out of air! Find an air pocket or an air tank'); else if(X2.o2<.2&&perfT>(X2.o2warn||0)){ X2.o2warn=perfT+6; flash('Low on air! Swim up into an air pocket'); }
+  for(const t of D.tanks) if(!t.m.visible&&t.back<perfT) t.m.visible=true;
+  // the drowned swim straight at you
+  for(const q of people){ if(!q.deepZ) continue; if(q.dead){ q.deadT=(q.deadT||0)+dt; q.pos.y=Math.max(.4,q.pos.y-dt); q.g.position.copy(q.pos); q.g.rotation.x=Math.min(1.4,q.deadT); if(q.deadT>6) removePerson(q); continue; }
+    q.mode='lift'; const dx=P.x-q.pos.x, dy=P.y-q.pos.y, dz=P.z-q.pos.z, d=Math.hypot(dx,dy,dz)||1; if(d<28){ const sp=3.4*dt, nx=q.pos.x+dx/d*sp, ny=clamp(q.pos.y+dy/d*sp,.6,20), nz=q.pos.z+dz/d*sp; if(!solidAt(nx,ny,nz)&&xpTileAt(D,nx,nz)!=='#') q.pos.set(nx,ny,nz); else if(!solidAt(nx,q.pos.y,q.pos.z)) q.pos.x=nx; else if(!solidAt(q.pos.x,q.pos.y,nz)) q.pos.z=nz; }
+    q.yaw=Math.atan2(dx,dz); q.g.position.copy(q.pos); q.g.quaternion.setFromAxisAngle(UP,q.yaw); q.g.rotateX(.9); q.atkCD=(q.atkCD||0)-dt; if(d<1.6&&q.atkCD<=0){ q.atkCD=1.4; damagePlayer(12); flash('A drowned sailor grabs you!'); Snd.groan(q.pos.x,q.pos.z); } }
+  // bubbles from your mask, fish, shimmering air pockets
+  X2.bubT=(X2.bubT||0)-dt; if(X2.bubT<=0){ X2.bubT=.12; const b=D.bub.find(q=>q.y>q.top||q.y<-50)||D.bub[0]; b.x=P.x+R(-.15,.15); b.y=P.y+.7; b.z=P.z+R(-.15,.15); b.top=b.y+R(3,6); }
+  { const a=D.bubbles.geometry.attributes.position, arr=a.array; D.bub.forEach((b,i)=>{ if(b.y<b.top){ b.y+=dt*1.6; b.x+=Math.sin(perfT*3+i)*dt*.2; } else b.y=-99; arr[i*3]=b.x; arr[i*3+1]=b.y; arr[i*3+2]=b.z; }); a.needsUpdate=true; }
+  for(const F of D.fish){ F.a+=dt*F.s; F.g.position.set(F.cx+Math.cos(F.a)*F.r,F.y+Math.sin(F.a*2)*.6,F.cz+Math.sin(F.a)*F.r); F.g.rotation.y=-F.a; }
+  if(D.airM) for(const w of D.airM) w.position.y=4.45+Math.sin(perfT*2)*.04;
+  smallSharksTick(dt);
+  const c=xpTileW(D,70,20); if(!D.levi&&P.x>c.x-19*D.T&&brespReady('levi')&&!state.over) leviMake(); leviTick(dt); }
+// how you move underwater (called from the player physics instead of gravity)
+function x2DiveVel(p,dvx,dvz,dt){ p.crouch=false; const k=Math.min(1,dt*2.6), fast=keys.ShiftLeft||keys.ShiftRight, hs=fast?.6:.62, mf=Math.max(K('KeyW'),K('ArrowUp'))-Math.max(K('KeyS'),K('ArrowDown'));
+  camera.getWorldDirection(x2V); const hsp=Math.hypot(dvx,dvz)*hs, vy=mf*x2V.y*Math.max(hsp,2.5)*1.3+(keys.Space?3:0)-(K('KeyX')||K('ControlLeft')?3:0)-.25;
+  p.vel.x+=(dvx*hs-p.vel.x)*k; p.vel.z+=(dvz*hs-p.vel.z)*k; p.vel.y+=(vy-p.vel.y)*k; p.vel.y=clamp(p.vel.y,-4,4); const ceil=XP.in&&xpTileAt(XP.in,p.pos.x,p.pos.z)==='H'?XP.in.tallH:(XP.in?XP.in.ceilH:99); if(p.pos.y+1>ceil-.2&&p.vel.y>0) p.vel.y=0; }
+/* ======================= 6. THE LOST CITY OF TĀWHIRI (far north-east jungle) =======================
+   Two stone plateaus split by a ravine with a vine bridge. Traps on the southern street. On the northern plateau:
+   the stepped temple, four statues to turn and three braziers to light. Then the temple opens onto the vaults. */
+var LCT={x0:300,x1:465,z0:-705,z1:-535,cx:382,found:false,statues:[],braz:[],plates:[],rooters:[],open:false,rolls:[],darts:[],spikes:[]};
+try{ const q=JSON.parse(localStorage.getItem('tumbleton-lostcity')||'null'); if(q){ LCT.open=!!q.open; } }catch(e){}
+function lctSave(){ try{ localStorage.setItem('tumbleton-lostcity',JSON.stringify({open:LCT.open})); }catch(e){} }
+function lctBuild(){ const L=LCT, g=new THREE.Group(); scene.add(g); L.g=g; const rnd=mulberry32(8181), P=[], A=(w,h,d,x,y,z,c)=>P.push({g:BX(w,h,d,x,y,z),c}), stone=['#7a8270','#6c7360','#848b78','#727966'], sc=()=>stone[Math.floor(rnd()*4)];
+  // the two plateaus (3 m high), the ravine between them, steps up to the south plateau
+  const PA=[330,435,-588,-560], PB=[320,445,-695,-600];
+  for(const [x0,x1,z0,z1] of [PA,PB]){ A(x1-x0,3,z1-z0,(x0+x1)/2,1.5,(z0+z1)/2,'#5c6352'); for(let x=x0;x<x1;x+=3) for(let z=z0;z<z1;z+=3) if(rnd()<.9) A(2.9,.06,2.9,x+1.5,3.03,z+1.5,sc()); x2Solid(x0,x1,z0,z1,-1,3);
+    for(let k=0;k<(x1-x0)/2;k++) for(const zz of [z0,z1]) A(R(1,2.4),R(.6,2.6),.25,x0+k*2+1,R(.4,1.6),zz+(zz===z0?-.1:.1),'#3f6b33'); }
+  ramps.push({x:L.cx,z:-554,y:0,L:12,W:12,H:3,c:0,s:1}); for(let k=0;k<8;k++) A(12,.38*(k+1),1.5,L.cx,.19*(k+1),-548.75-k*1.5,k%2?'#848b78':'#7a8270');
+  // the vine bridge over the ravine
+  { const bx=L.cx; for(let z=-600.4;z<=-587.6;z+=.55){ const t=(z+594)/6.4, sag=.35*(1-t*t); A(2.2,.08,.45,bx,2.95-sag,z,'#6b5236'); } for(const sx of [-1.15,1.15]){ for(let z=-600;z<=-588;z+=1){ const t=(z+594)/6.4; A(.06,1,.06,bx+sx,3.4-.35*(1-t*t),z,'#3f6b33'); } A(.08,.08,12.6,bx+sx,3.95,-594,'#3f6b33'); }
+    x2Solid(bx-1.1,bx+1.1,-600.6,-587.4,2.5,2.98); for(const sx of [-1.25,1.25]) x2Solid(bx+sx-.1,bx+sx+.1,-600,-588,2.9,4); }
+  // the southern street: ruined walls and columns along it, and pressure-plate traps
+  for(let z=-586;z<-562;z+=4){ for(const sx of [-1,1]){ const x=L.cx+sx*(5+rnd()*2), h=1+rnd()*3.4; A(1.2,h,1.2,x,3+h/2,z,sc()); x2Solid(x-.6,x+.6,z-.6,z+.6,2,3+h); if(rnd()<.4) A(1.4,.4,1.4,x,3+h+.2,z,'#5c6352'); } }
+  for(let k=0;k<14;k++){ const x=R(PA[0]+4,PA[1]-4), z=R(PA[2]+3,PA[3]-3); if(Math.abs(x-L.cx)<9) continue; const w=R(2,6), h=R(.8,2.6), ry=rnd()<.5?0:PI/2; const b=BX(w,h,.8,0,0,0); b.rotateY(ry); b.translate(x,3+h/2,z); P.push({g:b,c:sc()}); const hw=ry?.4:w/2, hd=ry?w/2:.4; x2Solid(x-hw,x+hw,z-hd,z+hd,2,3+h); }
+  for(const [z,kind] of [[-565,'darts'],[-571,'roll'],[-577,'spikes'],[-583,'darts']]){ const pl={x:L.cx,z,kind,arm:0,t:-1}; L.plates.push(pl); A(6,.08,2.2,L.cx,3.07,z,'#9a8a5a'); for(let k=0;k<3;k++) A(.5,.02,.5,L.cx-1.8+k*1.8,3.12,z,'#4a3f2a'); if(kind==='spikes'){ pl.m=new THREE.Mesh(mergeGeos([...Array(18)].map((_,k)=>({g:new THREE.ConeGeometry(.08,.7,4).translate(L.cx-2.6+(k%6)*1.04,.35,z-.8+Math.floor(k/6)*.8),c:'#b8b8a8'})),true),VC); pl.m.position.y=2.4; g.add(pl.m); } }
+  // the broken watch tower on the east of the south plateau, with vines up to a brazier on top
+  { const tx=428, tz=-574; A(4,9,4,tx,7.5,tz,'#6c7360'); A(4.6,.5,4.6,tx,12.2,tz,'#5c6352'); for(let k=0;k<12;k++) A(.12,R(2,8),.06,tx-1.2+k*.22,R(4,8),tz+2.03,'#3f6b33'); x2Solid(tx-2,tx+2,tz-2,tz+2,2,12.45); for(const [x0,x1,z0,z1] of [[-2.3,2.3,-2.3,-1.9],[-2.3,2.3,1.9,2.3],[-2.3,-1.9,-2.3,2.3],[1.9,2.3,-2.3,2.3]]){ A(x1-x0,.9,z1-z0,tx+(x0+x1)/2,12.9,tz+(z0+z1)/2,'#5c6352'); x2Solid(tx+x0,tx+x1,tz+z0,tz+z1,12,13.35); }
+    L.tower={x:tx,z:tz+2.45,y0:3,y1:12.45,yaw:PI,top:()=>{ xpClimbEnd(); xpGo(tx+1.2,12.45,tz+1.3,PI,''); },bottom:()=>{ xpClimbEnd(); }}; XP_SURF.push({x:tx,z:tz+2.6,y:3,r:1.6,label:'Climb the vines',use:()=>xpClimbStart(L.tower,false)}); }
+  // vines up the north plateau's wall from the ravine, and on its west side
+  for(const [vx,vz,yaw] of [[360,-599.6,0],[319.6,-650,PI/2]]){ for(let k=0;k<10;k++) A(.1,R(2,3),.06,vx+(yaw?0:-.9+k*.2),R(.8,2),vz+(yaw?-.9+k*.2:0),'#3f6b33'); const V={x:vx,z:vz+(yaw?0:.5),y0:0,y1:3,yaw:yaw||PI,top:()=>{ xpClimbEnd(); xpGo(vx+(yaw?1.6:0),3,vz-(yaw?0:1.6),yaw||PI,''); },bottom:()=>xpClimbEnd()}; if(yaw){ V.x=vx-.5; V.z=vz; } XP_SURF.push({x:V.x,z:V.z,y:0,r:1.6,label:'Climb the vines',use:()=>xpClimbStart(V,false)}); }
+  // the temple: five tiers, stairs up the south face, a shrine on top with a sealed door
+  const TX=L.cx, TZ=-652; L.temple={x:TX,z:TZ};
+  for(let k=0;k<5;k++){ const h=18-k*3, y0=3+k*3, cl=k%2?'#7a8270':'#6c7360', zb=Math.min(TZ+h,TZ+6);
+    for(const [x0,x1,z0,z1] of [[TX-h,TX-3,TZ-h,TZ+h],[TX+3,TX+h,TZ-h,TZ+h],[TX-3,TX+3,TZ-h,zb]]){ A(x1-x0,3,z1-z0,(x0+x1)/2,y0+1.5,(z0+z1)/2,cl); A(x1-x0+.3,.4,z1-z0+.3,(x0+x1)/2,y0+2.8,(z0+z1)/2,'#5c6352'); x2Solid(x0,x1,z0,z1,y0-.1,y0+3); }
+    for(let m=0;m<h*2;m+=3) for(const s of [-1,1]) if(rnd()<.5&&Math.abs(TX-h+m+1-TX)>4) A(R(1,2.5),R(.5,2),.2,TX-h+m+1,y0+1.4,TZ+s*(h+.05),'#3f6b33'); }
+  ramps.push({x:TX,z:TZ+12,y:3,L:12,W:6,H:15,c:0,s:1}); for(let k=0;k<20;k++){ const z=TZ+18-k*.6, hh=(k+1)*.75; A(6,hh,.6,TX,3+hh/2-.02,z-.3,k%2?'#959c88':'#8a917e'); }
+  for(const sx of [-3.3,3.3]){ const b=BX(.6,1,13.5,0,0,0); b.rotateX(Math.atan(15/12)); b.translate(TX+sx,10.8,TZ+12); P.push({g:b,c:'#5c6352'}); }
+  { const y=18; for(const [w,d,x,z] of [[8,.6,0,-4],[.6,8,-4,0],[.6,8,4,0],[2.8,.6,-2.6,4],[2.8,.6,2.6,4]]) { A(w,4.2,d,TX+x,y+2.1,TZ+z,'#6c7360'); x2Solid(TX+x-w/2,TX+x+w/2,TZ+z-d/2,TZ+z+d/2,y-.2,y+4.2); } A(9,.6,9,TX,y+4.5,TZ,'#5c6352'); A(2.4,.6,.7,TX,y+3.9,TZ+4,'#5c6352');
+    for(const sx of [-1.7,1.7]) A(.5,3.6,.5,TX+sx,y+1.8,TZ+4.4,'#8a917e'); const dm=new THREE.Mesh(mergeGeos([{g:BX(2.4,3.6,.4,0,1.8,0),c:'#5c6352'},{g:new THREE.TorusGeometry(.55,.12,6,16).translate(0,2,.22),c:'#e8b923'},{g:BX(.5,.5,.1,0,2,.25),c:'#9a8a5a'}],true),VC); dm.position.set(TX,y,TZ+4); g.add(dm); L.door=dm;
+    L.doorBox=x2Solid(TX-1.2,TX+1.2,TZ+3.7,TZ+4.3,y-.2,y+3.6); if(L.open){ dm.position.y=y-3.7; L.doorBox.h=-50; }
+    XP_SURF.push({x:TX,z:TZ+5.2,y,r:2.2,label:()=>L.open?'The way down is open':'The door is sealed · turn the four statues to face the temple and light the three braziers',use:()=>{ if(!L.open){ lctHint(); return; } }});
+    XP_SURF.push({x:TX,z:TZ+1,y,r:1.8,label:'Go down into the temple vaults',use:()=>{ if(!L.open){ lctHint(); return; } vaultEnter(); }});
+    A(2.2,.1,2.2,TX,y+.05,TZ+1,'#16130c'); }
+  // the four statues (turn them with R) and three braziers (light them with R)
+  for(const [x,z,f] of [[345,-618,1],[419,-618,2],[345,-686,3],[419,-686,0]]){ const sg=new THREE.Group(); sg.position.set(x,3,z); g.add(sg); sg.add(new THREE.Mesh(mergeGeos([{g:BX(1.8,1,1.8,0,.5,0),c:'#5c6352'},{g:BX(1,1.4,.7,0,1.7,0),c:'#878d7c'},{g:BX(.8,.8,.8,0,2.8,0),c:'#949a88'},{g:BX(.5,.15,.12,0,2.85,.42),c:'#3a3f34'},{g:BX(1.3,.25,.5,0,2.2,0),c:'#878d7c'},{g:BX(.3,.9,.3,-.65,1.7,.1),c:'#878d7c'},{g:BX(.3,.9,.3,.65,1.7,.1),c:'#878d7c'}],true),VC));
+    const want=Math.atan2(TX-x,TZ-z), S={x,z,g:sg,want,f}; sg.rotation.y=want+f*PI/2; L.statues.push(S); x2Solid(x-.9,x+.9,z-.9,z+.9,2,6.4);
+    XP_SURF.push({x,z,y:3,r:2.4,label:()=>'Turn the statue'+(S.f%4===0?' (it faces the temple)':''),use:()=>{ S.f=(S.f+1)%4; Snd.scrape&&Snd.scrape(x,z); state.shake=Math.max(state.shake,.08); lctCheck(); }}); }
+  for(const [x,y,z] of [[365,3,-627],[399,3,-627],[428,12.45,-574]]){ const B={x,y,z,lit:false}; L.braz.push(B); const m=new THREE.Mesh(mergeGeos([{g:new THREE.CylinderGeometry(.35,.5,1,8).translate(0,.5,0),c:'#5c6352'},{g:new THREE.CylinderGeometry(.75,.45,.5,10).translate(0,1.2,0),c:'#6c7360'}],true),VC); m.position.set(x,y,z); g.add(m);
+    B.fire=new THREE.Group(); for(let k=0;k<3;k++){ const c=new THREE.Mesh(X2.flG||(X2.flG=new THREE.ConeGeometry(.22,.8,5).translate(0,.4,0)),k?X2_LAVA2:X2_LAVA); c.position.set(R(-.2,.2),1.4,R(-.2,.2)); B.fire.add(c); } B.fire.position.set(x,y,z); B.fire.visible=false; g.add(B.fire); x2Solid(x-.5,x+.5,z-.5,z+.5,y-.5,y+1.45);
+    XP_SURF.push({x,z,y,r:1.8,label:()=>B.lit?'The brazier is burning':'Light the brazier',use:()=>{ if(B.lit) return; B.lit=true; B.fire.visible=true; Snd.pop&&Snd.pop(); puff(x,y+1.6,z,0xff9a3a,.8,false); lctCheck(); }}); }
+  if(L.open) for(const B of L.braz){ B.lit=true; B.fire.visible=true; }
+  // the jungle: big trees, bushes, hanging vines, ferns
+  try{ const M=natMats(), parts=new Map(), add=(nm,x,y,z,s,ry,lk)=>{ for(const p of natGeo(nm)){ const key=p.k+(p.k==='leaf'?lk:''); if(!parts.has(key)) parts.set(key,{k:p.k,lk,list:[]}); parts.get(key).list.push(p.g.clone().rotateY(ry).scale(s,s,s).translate(x,y,z)); } };
+    for(let k=0;k<270;k++){ const x=R(L.x0,L.x1), z=R(L.z0,L.z1), onA=x>PA[0]-2&&x<PA[1]+2&&z>PA[2]-2&&z<PA[3]+2, onB=x>PB[0]-2&&x<PB[1]+2&&z>PB[2]-2&&z<PB[3]+2, inR=z>-601&&z<-587&&x>PA[0]-4&&x<PA[1]+4; if(onA||onB) continue; if(Math.abs(x-L.cx)<7&&z>-562) continue;
+      const big=!inR&&rnd()<.6; const sz=big?R(3.2,5.2):R(2,3.4); add(big?(rnd()<.5?'oak':'maple'):(rnd()<.5?'bush':'bushF'),x,0,z,sz,rnd()*TAU,Math.floor(rnd()*3)); if(big){ x2Solid(x-.7,x+.7,z-.7,z+.7,-1,8); if(rnd()<.6) for(let v=0;v<3;v++){ const h=R(3,7); A(.07,h,.07,x+R(-3,3),sz*2.6-h/2,z+R(-3,3),'#3f6b33'); } } }
+    for(let k=0;k<26;k++){ const onB=rnd()<.6, R0=onB?PB:PA, x=R(R0[0]+2,R0[1]-2), z=R(R0[2]+2,R0[3]-2); if(Math.abs(x-TX)<22&&Math.abs(z-TZ)<22) continue; if(Math.abs(x-L.cx)<8) continue; add('bush',x,3,z,R(1.6,2.6),rnd()*TAU,Math.floor(rnd()*3)); }
+    for(const [key,o] of parts){ const mat=o.k==='leaf'?M.leaf[o.lk%M.leaf.length]:o.k==='flower'?M.flower:M.bark[o.k.slice(5)]; const m=new THREE.Mesh(mergeGeos(o.list,false),mat); m.castShadow=true; m.receiveShadow=true; g.add(m); } }catch(e){ console.warn('lost trees',e); }
+  for(let k=0;k<120;k++){ const x=R(L.x0,L.x1), z=R(L.z0,L.z1); const onP=(x>PA[0]&&x<PA[1]&&z>PA[2]&&z<PA[3])||(x>PB[0]&&x<PB[1]&&z>PB[2]&&z<PB[3]); for(let m=0;m<4;m++){ const f=BX(.9,.04,.25,0,0,0); f.rotateZ(.5); f.rotateY(m*1.6+rnd()); f.translate(x,(onP?3:0)+.3,z); P.push({g:f,c:'#3f7a33'}); } }
+  { const sm=lam('#ffffff',{map:textTex(['TĀWHIRI','"older than the city"'],'#3a4a2a','#e8f0c8',512,128),roughness:.8}); const sg=new THREE.Mesh(new THREE.PlaneGeometry(3,.75),sm); sg.position.set(L.cx+3.6,2.2,-540); sg.rotation.y=PI; g.add(sg); A(.2,2.4,.2,L.cx+2.2,1.2,-539.9,'#5b4636'); A(.2,2.4,.2,L.cx+5,1.2,-539.9,'#5b4636'); }
+  x2Mesh(P,VC,g);
+  // mist and fireflies
+  { const n=260, p=new Float32Array(n*3); for(let i=0;i<n;i++){ p[i*3]=R(L.x0,L.x1); p[i*3+1]=R(.5,8); p[i*3+2]=R(L.z0,L.z1); } const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.BufferAttribute(p,3)); const pm=new THREE.PointsMaterial({color:0xe6ff8c,size:.18,transparent:true,opacity:.85,depthWrite:false}); L.flies=new THREE.Points(gg,pm); g.add(L.flies); }
+  for(let k=0;k<6;k++){ const m=new THREE.Mesh(new THREE.PlaneGeometry(170,40).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0xe6f0dc,transparent:true,opacity:.07,depthWrite:false})); m.position.set(L.cx,1+k*1.3,-620); g.add(m); }
+  L.rootSpots=[[372,-594,0],[392,-594,0],[352,-596,0],[412,-593,0],[340,-575,3],[420,-566,3],[355,-640,3],[410,-675,3],[330,-660,3]].map(([x,z,y])=>({x,z,y,t:0}));
+  vaultBuild(); }
+function lctHint(){ const n=LCT.statues.filter(S=>S.f%4===0).length, b=LCT.braz.filter(B=>B.lit).length; flash('The door won\'t move. Statues facing the temple: '+n+'/4 · braziers lit: '+b+'/3'); }
+function lctCheck(){ const L=LCT; for(const S of L.statues) S.tgt=S.want+S.f*PI/2; if(L.open) return; if(L.statues.every(S=>S.f%4===0)&&L.braz.every(B=>B.lit)){ L.open=true; lctSave(); L.doorT=0; banner('THE TEMPLE OPENS','The sealed door at the top of the temple grinds down',true); Snd.thunder&&Snd.thunder(false); state.shake=Math.max(state.shake,.4); } else lctHint(); }
+function lctTrap(pl){ const L=LCT, P=player.pos; Snd.clk&&Snd.clk(); pl.arm=perfT+8;
+  if(pl.kind==='darts'){ flash('Click... DARTS!'); for(let k=0;k<6;k++){ const sx=k%2?1:-1, m=new THREE.Mesh(BX(.04,.04,.4),lam('#3b2f22')); m.rotation.y=PI/2; m.position.set(L.cx+sx*6,4.2+(k>>1)*.25,pl.z+R(-.6,.6)); scene.add(m); L.darts.push({m,vx:-sx*30,t:.45}); } setTimeout(()=>{ if(Math.abs(player.pos.z-pl.z)<1.8&&Math.abs(player.pos.x-L.cx)<5&&player.pos.y-HIP>2.5){ damagePlayer(14); flash('Poison darts! -14 health'); } },180); }
+  else if(pl.kind==='roll'){ flash('Click... a rumble from the east. RUN!'); Snd.thunder&&Snd.thunder(false); const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1.6,1),lam('#6c7360',{roughness:.9})); m.position.set(433,4.6,pl.z); m.castShadow=true; scene.add(m); L.rolls.push({m,x:433,z:pl.z,hit:false}); }
+  else if(pl.kind==='spikes'){ pl.t=0; flash('Click... SPIKES!'); } }
+function lctTick(dt){ const L=LCT, P=activeCar?activeCar.pos:player.pos, foot=player.pos.y-HIP, inside=P.x>L.x0-20&&P.x<L.x1+20&&P.z>L.z0-20&&P.z<L.z1+20;
+  for(const S of L.statues){ const t=S.want+S.f*PI/2; S.g.rotation.y=lerpA(S.g.rotation.y,t,Math.min(1,dt*4)); }
+  if(L.open&&L.door&&L.door.position.y>14.3){ L.door.position.y=Math.max(14.3,L.door.position.y-dt*1.2); L.doorBox.h=-50; if(Math.random()<dt*10) puff(L.temple.x+R(-1,1),18.2,L.temple.z+4.4,0xb9b29a,.6,false); }
+  for(const B of L.braz) if(B.lit) for(const c of B.fire.children){ const s=.7+Math.random()*.6; c.scale.set(s,s*(.8+Math.random()*.7),s); }
+  for(let i=L.darts.length-1;i>=0;i--){ const d=L.darts[i]; d.t-=dt; d.m.position.x+=d.vx*dt; if(d.t<=0){ scene.remove(d.m); L.darts.splice(i,1); } }
+  for(let i=L.rolls.length-1;i>=0;i--){ const r=L.rolls[i]; r.x-=dt*11; r.m.position.x=r.x; r.m.rotation.z+=dt*7; if(!r.hit&&!activeCar&&Math.hypot(player.pos.x-r.x,player.pos.z-r.z)<2.2&&foot>2.2&&foot<6){ r.hit=true; damagePlayer(25); knock(player,-14,8,R(-3,3),8); state.shake=Math.max(state.shake,.6); flash('Flattened by a rolling stone!'); }
+    for(const q of people) if(q.zombie&&!q.dead&&Math.hypot(q.pos.x-r.x,q.pos.z-r.z)<2.2&&Math.abs(q.pos.y-r.m.position.y)<3){ knock(q,-12,6,0,6,3); }
+    if(r.x<332){ puff(r.x,4,r.z,0x9a917e,2,true); Snd.thud(r.x,r.z,8); scene.remove(r.m); L.rolls.splice(i,1); } }
+  for(const pl of L.plates){ if(pl.kind==='spikes'&&pl.m){ if(pl.t>=0){ pl.t+=dt; const up=pl.t>.45&&pl.t<2.4; pl.m.position.y+=((up?3.05:2.4)-pl.m.position.y)*Math.min(1,dt*18); if(pl.t>.45&&pl.t<.6&&!pl.hit&&Math.abs(player.pos.z-pl.z)<1.3&&Math.abs(player.pos.x-L.cx)<3.1&&foot>2.6&&foot<3.6){ pl.hit=true; damagePlayer(20); XP.slowT=perfT+3; flash('Spikes! -20 health, and you\'re limping'); } if(pl.t>2.6){ pl.t=-1; pl.hit=false; } } }
+    if(!activeCar&&perfT>pl.arm&&Math.abs(player.pos.z-pl.z)<1.1&&Math.abs(player.pos.x-L.cx)<3&&foot>2.6&&foot<3.6) lctTrap(pl); }
+  if(!inside){ return; }
+  if(!L.found&&P.z<L.z1+5){ L.found=true; xpFind('lostcity','The Lost City of Tāwhiri','Ruins in the jungle · traps, statues, and a sealed temple',500); }
+  if(L.flies){ L.flies.material.opacity=.5+Math.sin(perfT*3)*.35; }
+  if(story.on||mpClient()) return;
+  // rooters burst out of the vines when you come close
+  for(const s of L.rootSpots){ if(perfT<s.t) continue; if(Math.hypot(player.pos.x-s.x,player.pos.z-s.z)<6&&Math.abs(foot-s.y)<2.5){ s.t=perfT+70; const q=x2Z(s.x,s.z,'rooter',s.y); q.aggro=6; q.lctZ=true; for(let k=0;k<6;k++) puff(s.x+R(-.8,.8),s.y+R(.2,1.4),s.z+R(-.8,.8),0x4f8a3a,.6,false); say(q,'Hhhhsss...',false); Snd.scrape&&Snd.scrape(s.x,s.z); } } }
+/* ---------- the temple vaults: a treasure room with sleeping stone guardians, root passages, and the great tree ---------- */
+var VAULT={id:'vault',name:'The Temple Vaults',ox:3800,oz:360,T:2.5,ceilH:5,tall:['H'],tallH:18,stal:0,seed:61,style:'concrete',
+  rows:x2Rows(70,36,[['r',3,15,10,21,'.'],['c',11,18,20,18,3,'.'],['r',21,12,34,24,'.'],['c',35,18,42,18,3,'.'],['e',46,18,4,3,'.'],['c',50,18,54,18,3,'.'],['e',62,18,8,8,'H']]),
+  rock:['#6c7360','#5c6352','#7a8270'],floor:['#4a4f42','#52574a','#45493d'],fog:0x0e1208,dens:.028,amb:.4,torch:1.8,spawned:{},live:false,king:null,knots:[],idols:[],guards:[]};
+XP.list.push(VAULT);
+function vaultBuild(){ const D=VAULT; xpGrid(D); const g=D.group, P=[], at=(i,j)=>xpTileW(D,i,j), rnd=mulberry32(616);
+  // carved walls: glyph bands, torches, roots growing through
+  for(let k=0;k<60;k++){ const i=3+Math.floor(rnd()*60), j=11+Math.floor(rnd()*15); if(D.rows[j][i]==='#') continue; const p=at(i,j); P.push({g:BX(R(.1,.3),R(1.5,4.5),R(.1,.3),p.x+R(-1,1),R(1,2.5),p.z+R(-1,1)),c:'#5a4630'}); }
+  for(const [i,j] of [[4,16],[9,20],[22,13],[33,13],[22,23],[33,23],[44,17],[48,19]]){ const p=at(i,j); P.push({g:BX(.2,.5,.2,p.x,2.6,p.z),c:'#5b4636'}); const f=new THREE.Mesh(X2.flG||(X2.flG=new THREE.ConeGeometry(.22,.8,5).translate(0,.4,0)),X2_LAVA2); f.position.set(p.x,2.85,p.z); f.scale.setScalar(.6); g.add(f); }
+  // the treasure room: six gold idols on pedestals, four sleeping guardians
+  const ids=[[24,15],[31,15],[24,21],[31,21],[27,13],[28,23]]; ids.forEach(([i,j],n)=>{ const p=at(i,j), key='vault:idol'+n; P.push({g:BX(1.2,1.1,1.2,p.x,.55,p.z),c:'#5c6352'}); const m=new THREE.Mesh(mergeGeos([{g:BX(.4,.5,.3,0,.25,0),c:'#e8b923'},{g:BX(.32,.32,.3,0,.66,0),c:'#f2c94c'},{g:BX(.5,.08,.34,0,.48,0),c:'#c9a227'}],true),X2_GOLD.clone()); m.material.vertexColors=true; m.position.set(p.x,1.1,p.z); g.add(m); if(XP.loot[key]) m.visible=false;
+    const I={m,key,p}; D.idols.push(I); D.feats.push({c:'*',x:p.x,z:p.z,label:()=>XP.loot[key]?'An empty pedestal':'Take the gold idol',use:()=>{ if(XP.loot[key]){ flash('Already taken'); return; } XP.loot[key]=1; xpSave(); m.visible=false; const cash=400+n*100; earn(cash); Snd.coins&&Snd.coins(); flash('A gold idol! +'+money(cash)); vaultWake(); }}); });
+  for(const [i,j] of [[22,13],[33,13],[22,23],[33,23]]){ const p=at(i,j); D.guards.push({x:p.x,z:p.z}); }
+  xpNote(D,x2Feat(D,5,16,'',null),'An explorer\'s journal, 1931','The statues upstairs were the lock. The guardians in the gold room are the alarm: touch the idols and they wake. Past the roots there\'s a chamber with a tree that has a face. It does not like axes. Its roots run to glowing knots in the floor... cut those first.');
+  xpNote(D,x2Feat(D,45,20,'',null),'Carved into the wall','"Tāwhiri sleeps in the tree. Wake him and the roots rise."');
+  x2Feat(D,4,18,'Climb back up to the temple top',()=>{ xpFade(); const t=LCT.temple; xpGo(t.x,18,t.z+2,PI,'The temple top'); });
+  // the great tree: a trunk, roots and a canopy under the high ceiling
+  const c=at(62,18); D.tree={x:c.x,z:c.z}; P.push({g:new THREE.CylinderGeometry(2.2,3.4,18,10).translate(c.x,9,c.z-3.5),c:'#4a3424'}); for(let k=0;k<10;k++){ const a=k/10*TAU, r=new THREE.CylinderGeometry(.35,.7,9,6); r.rotateZ(PI/2-.25); r.rotateY(a); r.translate(c.x+Math.cos(a)*3.8,.6,c.z-3.5+Math.sin(a)*3.8); P.push({g:r,c:'#3b2a1c'}); }
+  for(let k=0;k<14;k++) P.push({g:new THREE.IcosahedronGeometry(R(2.5,4.5),0).translate(c.x+R(-9,9),R(13,16),c.z+R(-9,9)),c:k%2?'#2f5a2a':'#3f6b33'});
+  x2Solid(c.x-2.6,c.x+2.6,c.z-6.1,c.z-.9,-1,18);
+  const m=x2Mesh(P,VC,g); m.castShadow=false;
+  D.spots=[[45,17,'rooter'],[47,19,'rooter'],[14,18,'normal'],[38,18,'rooter']]; }
+function vaultWake(){ const D=VAULT; if(D.woke) return; D.woke=true; banner('THE GUARDIANS WAKE','Stone statues come to life · they\'re slow but they hit like trucks',true); Snd.groan(player.pos.x,player.pos.z); state.shake=Math.max(state.shake,.4);
+  for(const q of people) if(q.vgSleep){ q.vgSleep=false; q.zspeed=q.zspeed0||1; q.aggro=10; if(q.eyeM) q.eyeM.material.color.setHex(0xff4a3a); } }
+function vaultEnter(){ xpFade(); const p=xpTileW(VAULT,5,18); xpGo(p.x,0,p.z,-PI/2,'The temple vaults'); xpFind('vault','The Temple Vaults','Gold idols, stone guardians and the great tree',400); }
+function vaultTick(dt){ const D=VAULT; if(XP.in!==D){ D.live=false; if(D.king&&!D.king.dead&&people.includes(D.king)){ removePerson(D.king); } if(D.king&&!D.king.dead) D.king=null; for(const k of D.knots) x2TgOff(k.tg); for(const k of D.knots) k.m.parent&&k.m.parent.remove(k.m); D.knots.length=0; x2Bar(null); return; }
+  if(!D.live){ D.live=true; D.woke=false; for(const [i,j,k] of D.spots){ const p=xpTileW(D,i,j); x2Z(p.x,p.z,k,0); }
+    for(const s of D.guards){ const q=x2Z(s.x,s.z,'guardian',0); q.vgSleep=!D.idols.every(I=>!XP.loot[I.key])?false:true; q.zspeed0=q.zspeed; if(q.vgSleep) q.zspeed=0; q.yaw=Math.atan2(xpTileW(D,27,18).x-s.x,xpTileW(D,27,18).z-s.z); } if(D.idols.some(I=>XP.loot[I.key])) D.woke=true; }
+  for(const q of people) if(q.vgSleep&&!q.dead){ q.zspeed=0; q.aggro=0; if(q.vel){ q.vel.x=0; q.vel.z=0; } }
+  kingTick(dt); }
+/* ---------- the Root King: grown into the great tree. Cut the four glowing root knots, then hit him while he's out ---------- */
+function kingMake(){ const D=VAULT, c=D.tree, p=new Person(c.x,c.z,{spawned:true,zombie:true,kind:'rooter',y:0,colors:['#5a4630','#3b5a2a','#3b2f1f','#2f5a2a']}); p.hp=p.hpMax=300; p.xpBoss=true; p.xpZ=true; p.zdmg=24; p.r=1.4; p.reward=0; p.aggro=0; p.zspeed=0; p.g.scale.setScalar(3.1);
+  const cr=new THREE.Mesh(mergeGeos([...Array(7)].map((_,k)=>{ const a=k/7*TAU, cn=new THREE.ConeGeometry(.05,.5,4); cn.rotateZ(Math.cos(a)*.5); cn.rotateX(Math.sin(a)*.5); cn.translate(Math.cos(a)*.16,1.85,Math.sin(a)*.16); return {g:cn,c:'#3b2a1c'}; }),true),VC); (p.rig||p.g).add(cr); const sap=new THREE.Mesh(mergeGeos([{g:BX(.1,.05,.02,-.1,1.5,.27),c:'#ffffff'},{g:BX(.1,.05,.02,.1,1.5,.27),c:'#ffffff'},...[...Array(10)].map(()=>({g:BX(.02,R(.1,.3),.02,R(-.28,.28),R(.7,1.3),.24*(Math.random()<.5?1:-1)),c:'#ffffff'}))],false),X2_SAP); (p.rig||p.g).add(sap);
+  p.rk={st:'rooted',t:0,whip:3,thorn:7,free:0,calls:0}; D.king=p; kingKnots(); banner('THE ROOT KING','The roots protect him · cut the four glowing root knots first',true); Snd.sting&&Snd.sting(); Snd.groan(c.x,c.z); return p; }
+function kingKnots(){ const D=VAULT, c=D.tree; for(const k of D.knots){ x2TgOff(k.tg); k.m.parent&&k.m.parent.remove(k.m); } D.knots.length=0;
+  for(let n=0;n<4;n++){ const a=n/4*TAU+.4, x=c.x+Math.cos(a)*7.5, z=c.z+Math.sin(a)*7.5, m=new THREE.Mesh(mergeGeos([{g:new THREE.SphereGeometry(.75,10,8).scale(1,.6,1).translate(0,.25,0),c:'#3b2a1c'}],true),VC), glow=new THREE.Mesh(new THREE.OctahedronGeometry(.42,0),X2_SAP); glow.position.y=.85; glow.scale.y=1.5; m.add(glow); m.position.set(x,0,z); D.group.add(m);
+    const K={m,x,z,hp:20}; K.tg=x2Tg({x,y:.7,z,r:1.1,col:0x9dff5a,hit(d){ if(K.hp<=0) return; K.hp-=d; glow.scale.setScalar(.6+.4*Math.max(0,K.hp/20)); if(K.hp<=0){ K.tg.on=false; glow.visible=false; puff(x,1,z,0x9dff5a,1.2,true); Snd.whack&&Snd.whack('axe'); const left=D.knots.filter(q=>q.hp>0).length; flash(left?'Root knot cut! '+left+' left':'All the root knots are cut!'); } }}); D.knots.push(K); } }
+function kingTick(dt){ const D=VAULT, c=D.tree, P=player.pos; let p=D.king;
+  if(!p){ if(Math.hypot(P.x-c.x,P.z-c.z)<16&&brespReady('rootking')&&!state.over) p=kingMake(); else return; }
+  const K=p.rk; if(!people.includes(p)){ D.king=null; x2Bar(null); return; }
+  if(p.dead||p.hp<=0){ if(!K.done){ K.done=true; x2Bar(null); for(const k of D.knots){ x2TgOff(k.tg); k.m.parent&&k.m.parent.remove(k.m); } D.knots.length=0; const first=!XP.boss.rootking; XP.boss.rootking=1; xpSave(); brespSet('rootking'); const pay=first?5000:1200; earn(pay);
+      banner('THE ROOT KING FALLS!','+'+money(pay)+(first?' · he leaves the Sun Mask behind':' · rematch won')); Snd.fanfare&&Snd.fanfare(); if(first) setTimeout(()=>xpRelic('sunmask','The Sun Mask'),1200); achStat&&achStat('xpboss'); setTimeout(()=>{ if(people.includes(p)) removePerson(p); if(D.king===p) D.king=null; },9000); } return; }
+  if(state.over){ removePerson(p); D.king=null; x2Bar(null); return; }
+  x2Bar('🌳 THE ROOT KING',p.hp/p.hpMax); K.t+=dt; K.whip-=dt; K.thorn-=dt; const alive=D.knots.filter(k=>k.hp>0).length, d=Math.hypot(P.x-p.pos.x,P.z-p.pos.z)||1;
+  p.kingArmour=K.st==='rooted'?.15:1.3;
+  if(K.st==='rooted'){ p.pos.x=c.x; p.pos.z=c.z+.8; p.zspeed=0; if(p.vel){ p.vel.x=0; p.vel.z=0; } p.yaw=Math.atan2(P.x-c.x,P.z-c.z); if(alive===0){ K.st='free'; K.free=22; banner('HE TEARS FREE OF THE TREE','Hit him now · he takes full damage until the roots grow back',true); state.shake=Math.max(state.shake,.5); Snd.groan(c.x,c.z); } }
+  else { K.free-=dt; p.zspeed=1.7; p.aggro=0; if(d<5&&K.whip>1.2){ K.whip=1.2; } if(K.free<=0){ K.st='rooted'; kingKnots(); banner('THE ROOTS GROW BACK','He sinks back into the tree · cut the knots again',true); } }
+  if(K.whip<=0){ K.whip=K.st==='rooted'?3.2:2.4; const x=P.x+player.vel.x*.5, z=P.z+player.vel.z*.5, y=groundHeight(x,z,P.y-HIP+.5); x2Warn(x,y,z,2,1,()=>{ for(let k=0;k<5;k++) puff(x+R(-1,1),y+R(.3,2),z+R(-1,1),0x4f8a3a,.7,false); const dd=Math.hypot(player.pos.x-x,player.pos.z-z); if(!activeCar&&dd<2.2&&player.pos.y-HIP-y<1.2){ damagePlayer(16); knock(player,R(-2,2),11,R(-2,2),6); flash('Vines burst out of the floor!'); } Snd.whack&&Snd.whack('bat'); },0x7dff4a); }
+  if(K.thorn<=0){ K.thorn=8; for(let k=0;k<5;k++){ const x=P.x+R(-5,5), z=P.z+R(-5,5), y=groundHeight(x,z,P.y); x2Warn(x,y,z,1.4,1.2,()=>x2Splash(x,y,z,1.8,12,'Thorns!',false),0x7dff4a); x2Lob(p.pos.x,p.pos.y+4,p.pos.z,x,y,z,1.2,X2_SAP,.5); } }
+  if(K.calls<2&&p.hp<p.hpMax*(K.calls?.33:.66)){ K.calls++; for(let k=0;k<2;k++){ const a=Math.random()*TAU, q=x2Z(c.x+Math.cos(a)*9,c.z+Math.sin(a)*9,'rooter',0); q.aggro=8; } flash('The Root King calls his rooters!'); } }
+/* ---------- the Sun Mask: wear it, hold right mouse with your fists out to charge, let go to fire the Solar Beam ---------- */
+function x2SunFire(k){ X2.sunCD=perfT+2.5; const cd=new V3(); camera.getWorldDirection(cd); const o=camera.position; let hd=70; for(let t=2;t<70;t+=.5){ const x=o.x+cd.x*t, y=o.y+cd.y*t, z=o.z+cd.z*t; if(solidAt(x,y,z)||y<groundHeight(x,z,y)){ hd=t; break; } }
+  const s=new V3(player.pos.x,player.pos.y+.85,player.pos.z), d=new V3(o.x+cd.x*hd-s.x,o.y+cd.y*hd-s.y,o.z+cd.z*hd-s.z).normalize(); s.addScaledVector(d,.6); let L=60;
+  for(let t=1;t<60;t+=.5){ const x=s.x+d.x*t, y=s.y+d.y*t, z=s.z+d.z*t; if(solidAt(x,y,z)||y<groundHeight(x,z,y)-.05){ L=t; break; } }
+  const e=s.clone().addScaledVector(d,L), mid=s.clone().add(e).multiplyScalar(.5), g=new THREE.Group(), core=new THREE.Mesh(new THREE.CylinderGeometry(.09+.08*k,.09+.08*k,L,8,1,true),new THREE.MeshBasicMaterial({color:0xfff6c8,transparent:true,opacity:1,depthWrite:false})), glow=new THREE.Mesh(new THREE.CylinderGeometry(.35+.35*k,.35+.35*k,L,10,1,true),new THREE.MeshBasicMaterial({color:0xffb43a,transparent:true,opacity:.45,depthWrite:false,blending:THREE.AdditiveBlending}));
+  core.material.toneMapped=false; glow.material.toneMapped=false; g.add(core,glow); g.position.copy(mid); g.quaternion.setFromUnitVectors(UP,d); scene.add(g); X2.beams=(X2.beams||[]).concat({g,t:.5}); puff(e.x,e.y,e.z,0xffb43a,1.2,true);
+  Snd.beam&&Snd.beam(player.pos.x,player.pos.z); state.shake=Math.max(state.shake,.15+.2*k); flash('SOLAR BEAM!');
+  const hitSeg=(x,y,z,r)=>{ const vx=x-s.x, vy=y-s.y, vz=z-s.z, t=clamp(vx*d.x+vy*d.y+vz*d.z,0,L); return Math.hypot(vx-d.x*t,vy-d.y*t,vz-d.z*t)<r; };
+  for(const q of people){ if(!q.zombie||q.dead||q.isPlayer) continue; if(!hitSeg(q.pos.x,q.pos.y+.2,q.pos.z,1.4*(q.g.scale.y/.82||1))) continue; const boss=q.boss||q.named||q.xpBoss||q.zeroAI||q.climber; hurt(q,(boss?4:12)*k); if(!boss) knock(q,d.x*10,5,d.z*10,6); puff(q.pos.x,q.pos.y,q.pos.z,0xff9a3a,.7,false); hitByPlayer&&hitByPlayer(q,'hit'); }
+  for(const t of X2.tg) if(t.on!==false){ const c=x2C(t); if(hitSeg(c.x,c.y,c.z,t.r+.5)) t.hit(6*k,'beam'); } }
+function x2SunTick(dt){ const on=!!(XP.eq&&XP.eq.mask&&XP.relics.sunmask);
+  if(on&&!X2.maskM&&(player.headIn||player.rig)){ const P=[{g:new THREE.CylinderGeometry(.17,.17,.04,14).rotateX(PI/2),c:'#e8b923'}]; for(let k=0;k<10;k++){ const a=k/10*TAU, c=new THREE.ConeGeometry(.04,.14,4); c.rotateZ(-a); c.translate(Math.sin(a)*.22,Math.cos(a)*.22,0); P.push({g:c,c:'#f2c94c'}); } P.push({g:BX(.07,.025,.02,-.06,.03,.025),c:'#3a2a00'},{g:BX(.07,.025,.02,.06,.03,.025),c:'#3a2a00'},{g:BX(.08,.02,.02,0,-.08,.025),c:'#3a2a00'});
+    const m=new THREE.Mesh(mergeGeos(P,true),X2_GOLD.clone()); m.material.vertexColors=true; m.position.set(0,POLY?1.16:1.38,.2); (player.headIn||player.rig).add(m); X2.maskM=m; }
+  if(X2.maskM){ X2.maskM.visible=on&&!fp; if(!on&&X2.maskM.parent&&!XP.eq.mask){ X2.maskM.parent.remove(X2.maskM); X2.maskM=null; } }
+  for(let i=(X2.beams||[]).length-1;i>=0;i--){ const b=X2.beams[i]; b.t-=dt; for(const m of b.g.children) m.material.opacity=Math.max(0,b.t*2)*(m===b.g.children[0]?1:.45); if(b.t<=0){ scene.remove(b.g); for(const m of b.g.children){ m.geometry.dispose(); m.material.dispose(); } X2.beams.splice(i,1); } }
+  if(!on){ X2.sunC=0; return; } const can=state.weapon==='fists'&&!FOODH.out&&!activeCar&&player.mode==='walk'&&!state.over&&!state.paused;
+  if(can&&state.aimHeld&&perfT>X2.sunCD){ if(X2.sunC===0) flash('Charging the Solar Beam · let go to fire'); X2.sunC=Math.min(1,X2.sunC+dt/1.5); if(Math.random()<dt*20*X2.sunC) puff(player.pos.x+R(-.3,.3),player.pos.y+.9,player.pos.z+R(-.3,.3),0xffd23a,.25,false); }
+  else if(X2.sunC>0){ if(X2.sunC>.3&&can) x2SunFire(X2.sunC); X2.sunC=0; } }
+// the oxygen bar while diving, and the Solar Beam charge
+function x2Hud(){ if(!X2.hud){ const d=document.createElement('div'); d.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);width:min(260px,60vw);z-index:30;pointer-events:none;font:800 12px system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 2px #000;display:none'; d.innerHTML='<div class="t"></div><div style="height:9px;border-radius:5px;background:#0008;border:2px solid #fff;overflow:hidden;margin-top:3px"><div class="f" style="height:100%;width:100%"></div></div>'; document.body.appendChild(d); X2.hud=d; }
+  const H=X2.hud, f=H.querySelector('.f'), t=H.querySelector('.t');
+  if(X2.sunC>0){ H.style.display='block'; t.textContent='☀ SOLAR BEAM '+Math.round(X2.sunC*100)+'%'; f.style.width=X2.sunC*100+'%'; f.style.background='linear-gradient(90deg,#ffb43a,#fff2a8)'; }
+  else if(X2.dive||X2.o2<.995){ H.style.display='block'; t.textContent='O₂ AIR '+Math.round(X2.o2*100)+'%'; f.style.width=X2.o2*100+'%'; f.style.background=X2.o2<.2?'#ff4d4d':'linear-gradient(90deg,#3ab0ff,#9fe8ff)'; }
+  else H.style.display='none'; }
+// the new zombies' habits: burners leave fire, drowned are quick in the water, rooters hold your legs
+function x2ZTick(dt){ if(X2.rootT>perfT){ const r=X2.rooter; if(!r||r.dead||!people.includes(r)||r.mode!=='walk'||Math.hypot(r.pos.x-player.pos.x,r.pos.z-player.pos.z)>3){ X2.rootT=0; flash('You pulled free!'); } else if(player.vel){ player.vel.x*=.2; player.vel.z*=.2; } }
+  for(const q of people){ if(!q.zombie||q.dead||q.mode!=='walk') continue; const k=q.zkind;
+    if(k==='burner'){ q.fireT=(q.fireT||0)-dt; if(q.fireT<=0&&q.vel&&Math.hypot(q.vel.x,q.vel.z)>.6&&q.pos.y-HIP>WATER_Y){ q.fireT=1.3; x2Fire(q.pos.x,q.pos.y-HIP,q.pos.z,.9,4.5); } if(Math.random()<dt*2) puff(q.pos.x+R(-.2,.2),q.pos.y+R(0,.6),q.pos.z+R(-.2,.2),0xff7a1a,.18,false); }
+    else if(k==='drowned'&&!q.deepZ){ const wet=q.pos.y-HIP<WATER_Y-.2; q.zspeed=wet?4.4:1.0; } } }
+/* ---------- setup and the per-frame tick ---------- */
+function x2Setup(){ for(const [n,f] of [['ahi',ahiBuild],['wreck',kahBuild],['deep',deepBuild],['lost',lctBuild]]){ try{ f(); }catch(e){ console.warn('x2 '+n,e); } } }
+function x2Tick(dt){ const T=[x2FiresTick,x2WarnsTick,x2LobsTick,x2WavesTick,ahiTick,tubeTick,kahTick,deepTick,lctTick,vaultTick,x2ZTick,x2SunTick];
+  for(const f of T){ try{ f(dt); }catch(e){ if(!X2.err||X2.err[f.name]!==1){ X2.err=X2.err||{}; X2.err[f.name]=1; console.warn('x2',f.name,e); } } } try{ x2Hud(); }catch(e){}
+  X2_LAVA.color.setHSL(.045,1,.5+Math.sin(perfT*2.2)*.05); }
+/*X2-END*/
+function xpSetup(){ try{ xpTorch(); flMake(); }catch(e){} EBR.push([-790,-LIM,-770,-LIM],[LIM,790,-770,-276],[LIM,790,LIM,770],[-790,-LIM,LIM,770]); try{ caveBuild(); }catch(e){ console.warn('cave',e); } try{ qzBuild(); }catch(e){ console.warn('qz',e); } try{ bunkBuild(); }catch(e){ console.warn('bunker',e); } try{ x2Setup(); }catch(e){ console.warn('x2',e); } }
+function xpTick(dt){ if(XP.ride&&player.mode!=='lift') XP.ride=null; if(XP.shieldM&&player.crouch&&player.mode==='walk'&&!activeCar) player.armL.rotation.set(-1.3,0,.6); xpHelpTick(dt); if(!XP.gv){ XP.gv=true; xpGearVis(); } xpRideTick(dt); try{ xpClimbTick(dt); }catch(e){ console.warn(e); } try{ pqTick(dt); }catch(e){ console.warn('queen',e); } try{ caveTick(dt); }catch(e){} try{ qzTick(dt); bunkTick(dt); qzZombieTick(dt); }catch(e){ console.warn(e); } try{ x2Tick(dt); }catch(e){ console.warn('x2',e); }
   XP.gcT=(XP.gcT||0)-dt; if(XP.gcT<=0){ XP.gcT=2; for(let i=people.length-1;i>=0;i--){ const q=people[i]; if(q.xpZ&&!q.xpBoss&&Math.hypot(q.pos.x-player.pos.x,q.pos.z-player.pos.z)>250) removePerson(q); } } }
 
 
@@ -13607,7 +14182,7 @@ function fuses(dt){
 const flashGeo=new THREE.SphereGeometry(1,16,12), debrisGeo=new THREE.BoxGeometry(.35,.35,.35);
 const debrisMats=[lam('#2b2b2b'),lam('#ff8c1a',{emissive:new THREE.Color('#ff7a00'),emissiveIntensity:.8}),lam('#c62828')];
 var mpInBoom=false;
-function explode(x,y,z,S,remote){ try{ pqBlast(x,y,z); }catch(e){} try{ sgBlast(x,y,z,S,remote); }catch(e){} try{ cqBlast(x,y,z); }catch(e){} try{ bullBlast(x,y,z); }catch(e){} mpInBoom=true; try{ explode0(x,y,z,S,remote); } finally{ mpInBoom=false; } }
+function explode(x,y,z,S,remote){ try{ pqBlast(x,y,z); }catch(e){} try{ x2Blast(x,y,z,S); }catch(e){} try{ sgBlast(x,y,z,S,remote); }catch(e){} try{ cqBlast(x,y,z); }catch(e){} try{ bullBlast(x,y,z); }catch(e){} mpInBoom=true; try{ explode0(x,y,z,S,remote); } finally{ mpInBoom=false; } }
 // how hard a blast hits something: falls off with distance, walls in the way soak most of it up
 const _bd=new V3();
 function blastHit(x,y,z,tx,ty,tz,RAD){ _bd.set(tx-x,ty-y+.9,tz-z); const d=Math.hypot(tx-x,ty-y,tz-z); if(d>RAD) return 0; const l=_bd.length()||1; _bd.multiplyScalar(1/l);
@@ -14365,6 +14940,9 @@ function findMenu(){ if(!state.started||state.over||!cfEl.hidden) return; const 
     a2('🏄 Surf hire','Tumbleton Beach · ride the waves for cash · '+dist(FUN.surf.x,FUN.surf.z),go(FUN.surf.x,FUN.surf.z-3,'The surf hire is marked')); a2('🏀 Basketball hoops','Behind the furniture store · '+dist(FUN.court.x,FUN.court.z),go(FUN.court.spot.x,FUN.court.spot.z,'The court is marked'));
     a2('🕹 Rangiwai Arcade','Kiwi Dash. High scores pay cash · '+dist(-523,-80),go(-523,-80,'The arcade is marked')); a2('💥 Human cannonball','Send It Stunt Park · fire yourself at the targets · '+dist(CANNON.x,CANNON.z),go(CANNON.x,CANNON.z+3,'The cannon is marked')); a2('🎬 Tumbleton Drive-in','Park up and watch a movie · '+dist(FUN.drive.x,FUN.drive.z),go(-600,-190,'The drive-in is marked')); a2('Back','',()=>{ menuDone(); findMenu(); }); },'pick-go');
   add('⚔ Robot crash site','The Shogun, a war machine that fell from the sky · far north-east, past the Spire · '+dist(SGF.x,SGF.z),go(SGF.x,SGF.z+95,'The robot crash site is marked. Step onto the slabs to wake the Shogun'));
+  add('🌋 Mount Ahi','A volcano island out in the south-east sea · take a jet ski from the beach south of the Raceway · '+dist(AHI.x,AHI.z),go(560,404,'Mount Ahi is marked. Jet skis wait on the beach'));
+  add('🚢 The Kahurangi wreck','A cargo ship aground on the reef in the south-west sea · '+dist(-500,470),go(-500,470,'The Kahurangi is marked. Wade or ride out to its stern'));
+  add('🗿 Lost City of Tāwhiri','Ruins in the far north-east jungle · '+dist(LCT.cx,LCT.z1),go(LCT.cx,LCT.z1+4,'The Lost City is marked'));
   add('☣ The Quarantine Zone','The walled-off district in the far north-west · '+dist(QZ.x1,QZ.gz),go(QZ.x1+12,QZ.gz,'The Quarantine Zone is marked. Head for the broken gate'));
   add('Te Ana Tūrama · Glowworm Caves',(XP.found.cave?'Behind the waterfall on Maunga Tūrama · ':'Hidden somewhere along the foot of Maunga Tūrama, the mountain in the north-west · ')+dist(-395,-470),go(-395,-440,XP.found.cave?'The Glowworm Caves are marked':'Maunga Tūrama is marked. The way in is hidden. Listen for water.'));
   add('Tumbleton Beach','Sand, surf club, pier and jet skis · '+dist(SOUTH.beach.x,SOUTH.beach.z),go(SOUTH.beach.x,SOUTH.beach.z,'Tumbleton Beach is marked. Head south'));
@@ -14447,6 +15025,7 @@ function updateProjs(dt){
     for(let s=0;s<ns&&!dead;s++){ q.pos.addScaledVector(q.vel,dt/ns);
       if(XP.in&&XP.in.tanks&&zeroProjHit(q)){ dead=true; if(q.type==='shell') boom=true; break; }
       if(SP.ar&&spArProjHit(q)){ dead=true; if(q.type==='shell') boom=true; break; }
+      if(X2.tg.length&&x2ProjHit(q)){ dead=true; if(q.type==='shell') boom=true; break; }
       if(SGF.on&&sgProjHit(q)){ dead=true; if(q.type==='shell') boom=true; break; }
       if(q.pos.y<=groundHeight(q.pos.x,q.pos.z,q.pos.y)+.02||solidAt(q.pos.x,q.pos.y,q.pos.z)){ dead=true; boom=q.type==='shell'; try{ machHit(q.pos.x,q.pos.y,q.pos.z); }catch(e){} if(!boom) Snd.tink(q.pos.x,q.pos.z); break; }
       if(PQ.built&&pqProjHit(q)){ dead=true; if(q.type==='shell') boom=true; break; }
@@ -14635,7 +15214,7 @@ function renderBar(){
   $('tab-toys').classList.toggle('on',!build); $('tab-build').classList.toggle('on',build);
   select(build?state.selB:state.sel);
 }
-const ZORDER=['normal','brute','runner','grabber','crawler','bloater','cop','limper','mutant','spitter','riot','lurker','glowcap','zero','luggage','stalker','climber','pq','pq2','b_dozer','b_scream','b_toothy','random'], ZNAMES={normal:'Normal',brute:'Brute',runner:'Runner',grabber:'Grabber',crawler:'Crawler',bloater:'Bloater',cop:'Zombie cop',limper:'Limper (Quarantine Zone)',mutant:'Mutant (Quarantine Zone)',spitter:'Spitter (Quarantine Zone)',riot:'Riot zombie (Bunker)',lurker:'Lurker (Glowworm Caves)',glowcap:'Glowcap (Glowworm Caves)',zero:'Subject Zero (boss)',luggage:'Luggage zombie (The Spire)',stalker:'Stalker (The Spire)',climber:'The Climber (boss)',pq:'The Pale Queen (boss)',pq2:'The Pale Queen · 2nd form, climbs buildings (boss)',b_dozer:'The Bulldozer (boss)',b_scream:'The Screamer (boss)',b_toothy:'Old Toothy (boss, needs deep water)',random:'Random'};
+const ZORDER=['normal','brute','runner','grabber','crawler','bloater','cop','limper','mutant','spitter','riot','lurker','glowcap','zero','luggage','stalker','climber','pq','pq2','b_dozer','b_scream','b_toothy','burner','drowned','rooter','guardian','random'], ZNAMES={burner:'Burner (Mount Ahi)',drowned:'Drowned (The Wreck)',rooter:'Rooter (Lost City)',guardian:'Stone Guardian (Lost City)',normal:'Normal',brute:'Brute',runner:'Runner',grabber:'Grabber',crawler:'Crawler',bloater:'Bloater',cop:'Zombie cop',limper:'Limper (Quarantine Zone)',mutant:'Mutant (Quarantine Zone)',spitter:'Spitter (Quarantine Zone)',riot:'Riot zombie (Bunker)',lurker:'Lurker (Glowworm Caves)',glowcap:'Glowcap (Glowworm Caves)',zero:'Subject Zero (boss)',luggage:'Luggage zombie (The Spire)',stalker:'Stalker (The Spire)',climber:'The Climber (boss)',pq:'The Pale Queen (boss)',pq2:'The Pale Queen · 2nd form, climbs buildings (boss)',b_dozer:'The Bulldozer (boss)',b_scream:'The Screamer (boss)',b_toothy:'Old Toothy (boss, needs deep water)',random:'Random'};
 function select(i,user){ const list=curList(), build=state.bar==='build';
   if(user&&!build&&state.sel===i&&list[i].id==='person'){ state.pKind=state.pKind==='police'?'human':'police'; flash(state.pKind==='police'?'Spawning: police officers':'Spawning: people'); }
   if(user&&!build&&state.sel===i&&list[i].id==='car'){ state.cKind=CKINDS[(CKINDS.indexOf(state.cKind||'random')+1)%CKINDS.length]; flash('Vehicle toy: '+CKNAME[state.cKind]+' (press again to change)'); }
@@ -14743,7 +15322,7 @@ $('gosettings').addEventListener('click',()=>openSettings());
 const GUIDE=[
  ['Basics',`<p><b>WASD</b> walk or drive · <b>mouse</b> looks · <b>R</b> (tap) gets in and out of vehicles and uses things, hold <b>R</b> to reload · <b>Space</b> jumps · <b>click</b> attacks · <b>C</b> switches weapon · <b>Q</b>/<b>E</b> lean to peek round corners · <b>Tab</b> first or third person · <b>/</b> opens the <b>map</b> (a real bird's-eye view; click a place to mark it) · <b>,</b> opens your <b>phone</b> · <b>.</b> throws a bottle · <b>B</b> opens <b>Chaos &amp; Destruction</b>: ten disasters to set off. <b>Places, shops &amp; more</b> at the bottom of it marks anywhere on the map with an arrow.</p><p>Keep an eye on the two bars top left: <b>health</b> and <b>food</b>. Eat at vending machines, the pizza shop, town markets or from your garden, or you'll be poisoned. Cars need <b>petrol</b> (gauge bottom right): fill up at the Rangiwai pumps.</p>
   <p>Two ways to play: <b>Story mode</b> follows the outbreak in Tumbleton city. <b>Sandbox</b> lets you do anything: zombie waves (<b>Z</b>), last stand (<b>L</b>), toys and building (<b>V</b>). The new areas are open in both.</p><p><b>H</b> shows every key. Change controls, graphics and the weather in <b>⚙ Settings</b>.</p>`],
- ['The map',`<ul><li><b>Tumbleton city</b> in the middle, with the river running through it.</li><li><b>West:</b> SH1, Rangiwai township, two farms, the airstrip with small planes, the train, and <b>Camp Kahu</b> army base.</li><li><b>North:</b> Mt Tumbleton: the mountain road and tunnel, the gondola to the lookout, the dam, the quarry, and the overrun <b>Fort Kererū</b>.</li>
+ ['The map',`<ul><li><b>New expeditions</b>: <b>Mount Ahi</b>, a volcano island in the south-east sea (jet skis wait on the beach south of the Raceway), <b>the Kahurangi wreck and the Deep</b> in the south-west sea (find diving gear on the bridge), and <b>the Lost City of Tāwhiri</b> in the far north-east jungle (turn the statues and light the braziers). Each has a boss and a relic for your Expedition Journal. With the Sun Mask on, hold right mouse with your fists out to charge the Solar Beam.</li><li><b>Tumbleton city</b> in the middle, with the river running through it.</li><li><b>West:</b> SH1, Rangiwai township, two farms, the airstrip with small planes, the train, and <b>Camp Kahu</b> army base.</li><li><b>North:</b> Mt Tumbleton: the mountain road and tunnel, the gondola to the lookout, the dam, the quarry, and the overrun <b>Fort Kererū</b>.</li>
   <li><b>South:</b> Marine Parade, the beach, the port, the industry area with the car crusher, and the ferry to <b>Mōtu Island</b>.</li><li><b>East:</b> the airport, <b>Tumbleton Raceway</b>, <b>Send It Stunt Park</b> and the <b>Kiwi Land</b> theme park.</li><li>The <b>Ring Road</b> loops round all of it.</li></ul><p>Zombies get more common and tougher the further you go from the city.</p>`],
  ['Money',`<ul><li>Defeat zombies (bigger ones pay more).</li><li><b>Courier jobs</b> at the green job boards (port, Rangiwai, SH1 truck stop): deliver before the timer runs out.</li><li><b>Races</b> at the Raceway (stop on the RACE ring) and the <b>Ring Road time trial</b> (stop on the ring on SH1).</li><li>Big air and the ring of fire at the stunt park.</li><li>The supply cache in Fort Kererū, and the treasure on Mōtu Island.</li><li><b>Achievements</b> (B menu) each pay a cash reward.</li></ul>`],
  ['Vehicles',`<ul><li>Buy anything from a bicycle to a tank at <b>Vehicles R Us</b>.</li><li><b>Tumbleton Motors</b>: drive into a bay for upgrades or repairs. Cars get a zombie rammer, armour, nitro, roof gun, bumpers, spoiler, stripes, roof rack, neon, light bar, wheel blades, air horns (Q), flag, off-road tyres and camo paint. Go-karts, quads, motorbikes, bicycles, scooters, tanks, bulldozers and diggers have their own mods too.</li><li>Any car you've driven stays put while you're nearby. To sell one and free up a space, press R at your garage entrance and choose <b>Sell a vehicle</b> (half price back). Only vehicles you <b>buy at Vehicles R Us</b> (or win as prizes) are kept for good in your garage; drive one onto the <b>blue ring</b> at your house to park it downstairs. The <b>Lugatti</b> hypercar ($125,000) unlocks after 3 race wins in a row (Racing League or the Raceway): <b>X</b> top speed mode (315 km/h), <b>F</b> roof off or on when stopped, hold <b>W</b>+<b>S</b> then let go of S for launch control.</li><li>Get your cars back by going down to the garage (R at the garage entrance) and driving one up the ramp.</li><li>Also try the gondola, the train, the ferry, jet skis and the small planes.</li></ul>`],
@@ -15296,7 +15875,7 @@ function updateWorld(dt){
   sun.position.set(f.x+90,190,f.z+60); sun.target.position.set(f.x,0,f.z);
   // health
   state.hurtFx=Math.max(0,state.hurtFx-dt*1.2);
-  if(!state.over&&state.downT<=0&&state.hp<100&&!FOOD.poison&&perfT-state.lastHurt>5) state.hp=Math.min(100,state.hp+(state.surv.on?3:6)*dt*(lvPerk('heal')?1.5:1));
+  if(!state.over&&state.downT<=0&&state.hp<100&&!FOOD.poison&&perfT-state.lastHurt>(XP.eq&&XP.eq.heart?2:5)) state.hp=Math.min(100,state.hp+(state.surv.on?3:6)*dt*(lvPerk('heal')?1.5:1)*(XP.eq&&XP.eq.heart?2.5:1));
   if(state.downT>0){ state.downT-=dt; if(state.downT<=0){ freshPlayer(); } }
   // last stand waves
   const sv=state.surv;
